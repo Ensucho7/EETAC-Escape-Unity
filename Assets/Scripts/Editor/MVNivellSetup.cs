@@ -503,6 +503,10 @@ public static class MVNivellSetup
         Cilindre(palanca.transform, "Tija", new Vector3(0, 0.05f, 0), 0.012f, 0.10f, alumini, true);
         GameObject mànec = Cilindre(palanca.transform, "Empunyadura", new Vector3(0, 0.115f, 0),
             0.032f, 0.075f, colorGrip, true);
+        // Zona de clic ampliada i invisible (~0,27 x 0,15 x 0,27 m): l'empunyadura
+        // visible mesura només 6 cm i era massa difícil de clicar amb precisió.
+        BoxCollider zonaClic = mànec.AddComponent<BoxCollider>();
+        zonaClic.size = new Vector3(4.2f, 2.0f, 4.2f);
 
         MVPalanca p = palanca.AddComponent<MVPalanca>();
         SerializedObject so = new SerializedObject(p);

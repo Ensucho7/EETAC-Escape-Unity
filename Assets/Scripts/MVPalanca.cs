@@ -5,7 +5,9 @@ using EETAC;
 
 // Palanca mecànica 3D: es desllissa per una ranura, es ressalta en apuntar-hi
 // i s'ajusta arrossegant amb el clic esquerre o amb la roda del ratolí.
-// Mentre s'arrossega es desactiva el JugadorPrimeraPersona perquè la càmera no giri.
+// El clic es detecta per esdeveniment (InputAction) per no perdre's entre frames,
+// i es desactiva el JugadorPrimeraPersona mentre s'arrossega perquè la càmera no giri.
+[DefaultExecutionOrder(-100)]
 public class MVPalanca : MonoBehaviour
 {
     [SerializeField] Transform handle;
@@ -24,6 +26,7 @@ public class MVPalanca : MonoBehaviour
     Vector3 origen;
     Vector3 eix;
     Vector3 eixMon;
+    InputAction clic;
     bool arrossegant;
     JugadorPrimeraPersona jugador;
     Camera cam;
@@ -32,12 +35,28 @@ public class MVPalanca : MonoBehaviour
     {
         if (handle == null) handle = transform;
         handleRenderer = handle.GetComponentInChildren<Renderer>(true);
+        if (handleRenderer != null) handleRenderer.material = handleRenderer.material; // instància pròpia
         origen = handle.localPosition;
         eix = direccio.normalized;
         eixMon = transform.TransformDirection(eix);
         jugador = UnityEngine.Object.FindAnyObjectByType<JugadorPrimeraPersona>();
         cam = Camera.main;
+
+        clic = new InputAction("ClicPalanca", InputActionType.Button, "<Mouse>/leftButton");
+        clic.performed += _ => ProvaComencar();
+        clic.Enable();
+
         AplicaValor(valor);
+    }
+
+    void OnDestroy()
+    {
+        if (clic != null)
+        {
+            clic.Disable();
+            clic.Dispose();
+        }
+        AlliberaJugador();
     }
 
     void Update()
@@ -46,12 +65,7 @@ public class MVPalanca : MonoBehaviour
         if (cam == null || handle == null) return;
         if (jugador == null) jugador = UnityEngine.Object.FindAnyObjectByType<JugadorPrimeraPersona>();
 
-        bool hover = false;
-        Vector2 punter = Mouse.current != null ? Mouse.current.position.ReadValue() : Vector2.zero;
-        Ray ray = cam.ScreenPointToRay(punter);
-        if (Physics.Raycast(ray, out RaycastHit hit))
-            hover = hit.transform == handle || hit.transform.IsChildOf(handle);
-
+        bool hover = ApuntaHandle();
         if (handleRenderer != null)
         {
             Color c = (hover || arrossegant) ? colorRessaltat : colorNormal;
@@ -59,16 +73,20 @@ public class MVPalanca : MonoBehaviour
         }
 
         if (Mouse.current == null) return;
-        float scroll = Mouse.current.scroll.ReadValue().y;
-        if (hover && !arrossegant && Mathf.Abs(scroll) > 0.01f)
-            AplicaValor(valor + Mathf.Sign(scroll) * (maxim - minim) / 30f);
+
+        // Roda del ratolí per ajustar fins i tot sense arrossegar.
+        if (hover && !arrossegant)
+        {
+            float scroll = Mouse.current.scroll.ReadValue().y;
+            if (Mathf.Abs(scroll) > 0.01f)
+                AplicaValor(valor + Mathf.Sign(scroll) * (maxim - minim) / 30f);
+        }
 
         if (arrossegant)
         {
             if (!Mouse.current.leftButton.isPressed)
             {
-                arrossegant = false;
-                if (jugador != null) jugador.enabled = true;
+                AlliberaJugador();
                 return;
             }
             // Projecta el moviment del ratolí sobre l'eix de la ranura en pantalla.
@@ -83,18 +101,42 @@ public class MVPalanca : MonoBehaviour
                 AplicaValor(valor + delta);
             }
         }
-        else if (hover && Mouse.current.leftButton.wasPressedThisFrame)
-        {
-            arrossegant = true;
-            if (jugador != null) jugador.enabled = false;
-        }
     }
 
-    void OnDisable()
+    void ProvaComencar()
     {
-        if (arrossegant && jugador != null) jugador.enabled = true;
-        arrossegant = false;
+        if (arrossegant || !ApuntaHandle()) return;
+        arrossegant = true;
+        if (jugador == null) jugador = UnityEngine.Object.FindAnyObjectByType<JugadorPrimeraPersona>();
+        if (jugador != null) jugador.enabled = false;
     }
+
+    void AlliberaJugador()
+    {
+        arrossegant = false;
+        if (jugador != null) jugador.enabled = true;
+    }
+
+    // Accepta qualsevol col·lisionador de l'empunyadura (inclosa la zona de clic ampliada)
+    // encara que un bord prim de la consola quedi davant del raig, però no a través d'una paret.
+    bool ApuntaHandle()
+    {
+        if (cam == null) cam = Camera.main;
+        if (cam == null || handle == null || Mouse.current == null) return false;
+        Ray ray = cam.ScreenPointToRay(Mouse.current.position.ReadValue());
+        RaycastHit[] hits = Physics.RaycastAll(ray, 6f);
+        if (hits.Length == 0) return false;
+        float primera = hits[0].distance;
+        for (int i = 0; i < hits.Length; i++)
+        {
+            if (hits[i].distance > primera + 0.20f) break;
+            Transform t = hits[i].transform;
+            if (t == handle || t.IsChildOf(handle)) return true;
+        }
+        return false;
+    }
+
+    void OnDisable() => AlliberaJugador();
 
     public void AplicaValor(float nou)
     {
