@@ -4,7 +4,8 @@ using UnityEngine.UI;
 using EETAC;
 
 // Consola física diegètica: connecta les dues palanques 3D amb MVVolPuzzle,
-// actualitza els displays digitals, el LED d'estat i el botó «PROVA DE VOL».
+// actualitza els displays, el manòmetre de sustentació, el LED, el so i el botó.
+// Roman sense energia fins que s'acciona l'interruptor de la paret.
 public class MVConsolaVol : MonoBehaviour
 {
     [SerializeField] MVPalanca palancaVelocitat;
@@ -12,10 +13,13 @@ public class MVConsolaVol : MonoBehaviour
     [SerializeField] Text displayVelocitat;
     [SerializeField] Text displayAngle;
     [SerializeField] Text displayEstat;
+    [SerializeField] MVManometre manometre;
+    [SerializeField] MVSo so;
     [SerializeField] Renderer led;
     [SerializeField] Renderer ledPorta;
     [SerializeField] Transform boto;
     [SerializeField] MVVolPuzzle puzzle;
+    [SerializeField] Color ledApagada = new Color(0.08f, 0.09f, 0.10f);
     [SerializeField] Color ledEspera = new Color(0.85f, 0.18f, 0.15f);
     [SerializeField] Color ledError = new Color(1f, 0.28f, 0.18f);
     [SerializeField] Color ledOk = new Color(0.2f, 0.95f, 0.4f);
@@ -25,6 +29,9 @@ public class MVConsolaVol : MonoBehaviour
     Vector3 botoRepos;
     float botoTemporitzador;
     Camera cam;
+    bool alimentada;
+    bool stallAnterior;
+    bool soConfirmat;
 
     void Start()
     {
@@ -34,26 +41,34 @@ public class MVConsolaVol : MonoBehaviour
         if (boto != null) botoRepos = boto.localPosition;
 
         if (palancaVelocitat != null)
-        {
-            palancaVelocitat.OnCanvi += v =>
-            {
-                ActualitzaDisplays();
-                SincronitzaPuzle();
-            };
-        }
+            palancaVelocitat.OnCanvi += _ => { if (alimentada) { ActualitzaDisplays(); SincronitzaPuzle(); } };
         if (palancaAngle != null)
-        {
-            palancaAngle.OnCanvi += a =>
-            {
-                ActualitzaDisplays();
-                SincronitzaPuzle();
-            };
-        }
+            palancaAngle.OnCanvi += _ => { if (alimentada) { ActualitzaDisplays(); SincronitzaPuzle(); } };
         if (puzzle != null) puzzle.OnEstatCanviat += ActualitzaEstat;
 
-        SincronitzaPuzle();
+        alimentada = false;
+        if (palancaVelocitat != null) palancaVelocitat.enabled = false;
+        if (palancaAngle != null) palancaAngle.enabled = false;
+        if (displayVelocitat != null) displayVelocitat.text = "--.- m/s";
+        if (displayAngle != null) displayAngle.text = "--,-°";
+        if (displayEstat != null) displayEstat.text = "SENSE ENERGIA";
+        AplicaColorLed(ledMat, ledApagada);
+        AplicaColorLed(ledPortaMat, ledApagada);
+        if (manometre != null) manometre.Actualitza(0f, 0f);
+        if (so != null) so.ActivaZumbit(false);
+    }
+
+    // Accionat per MVInterruptor: desperta la consola i les palanques.
+    public void ActivaAlimentacio()
+    {
+        if (alimentada) return;
+        alimentada = true;
+        if (palancaVelocitat != null) palancaVelocitat.enabled = true;
+        if (palancaAngle != null) palancaAngle.enabled = true;
+        if (so != null) { so.Clic(); so.ActivaZumbit(true); }
         ActualitzaDisplays();
-        ActualitzaEstat("ESPERA", false);
+        SincronitzaPuzle();
+        ActualitzaEstat("AJUSTA I PROVA", false);
     }
 
     void Update()
@@ -64,7 +79,7 @@ public class MVConsolaVol : MonoBehaviour
             if (boto != null && botoTemporitzador <= 0f) boto.localPosition = botoRepos;
         }
 
-        if (cam == null || boto == null || Mouse.current == null) return;
+        if (!alimentada || cam == null || boto == null || Mouse.current == null) return;
         if (!Mouse.current.leftButton.wasPressedThisFrame) return;
 
         Ray ray = cam.ScreenPointToRay(Mouse.current.position.ReadValue());
@@ -73,6 +88,7 @@ public class MVConsolaVol : MonoBehaviour
         {
             boto.localPosition = botoRepos - Vector3.up * 0.012f;
             botoTemporitzador = 0.12f;
+            if (so != null) so.Clic();
             if (puzzle != null) puzzle.Comprova();
         }
     }
@@ -83,6 +99,12 @@ public class MVConsolaVol : MonoBehaviour
         float v = palancaVelocitat != null ? palancaVelocitat.Valor : 10f;
         float a = palancaAngle != null ? palancaAngle.Valor : 0f;
         puzzle.FixaValors(v, a);
+        if (manometre != null) manometre.Actualitza(v, a);
+
+        // Pitido de pèrdua només en entrar a la zona de stall (no cada frame).
+        bool stall = a >= 15f && !puzzle.Resolt;
+        if (stall && !stallAnterior && so != null) so.Stall();
+        stallAnterior = stall;
     }
 
     void ActualitzaDisplays()
@@ -95,6 +117,7 @@ public class MVConsolaVol : MonoBehaviour
 
     void ActualitzaEstat(string missatge, bool ok)
     {
+        if (!alimentada) return;
         if (displayEstat != null)
             displayEstat.text = ok ? "VOL ESTABILITZAT" :
                 missatge.Contains("STALL") ? "PÈRDUA (STALL)" : "AJUSTA I PROVA";
@@ -102,6 +125,11 @@ public class MVConsolaVol : MonoBehaviour
         Color c = ok ? ledOk : missatge.Contains("STALL") ? ledError : ledEspera;
         AplicaColorLed(ledMat, c);
         AplicaColorLed(ledPortaMat, c);
+        if (ok && !soConfirmat)
+        {
+            soConfirmat = true;
+            if (so != null) so.Confirmacio();
+        }
     }
 
     static void AplicaColorLed(Material mat, Color c)

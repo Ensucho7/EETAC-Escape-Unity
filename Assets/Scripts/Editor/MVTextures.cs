@@ -183,6 +183,49 @@ public static class MVTextures
         return SorollSuau(w, h, new Color(0.76f, 0.60f, 0.40f), 0.08f, 55);
     }
 
+    // Esfera graduada del manòmetre de sustentació (0..6000 N, marca verda a 4000 N).
+    public static Sprite SpriteManometre()
+    {
+        PreparaCarpetes();
+        string path = CarpetaTextures + "/S_Manometre.asset";
+        Sprite s = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        if (s != null) return s;
+
+        int mida = 256;
+        Texture2D t = new Texture2D(mida, mida, TextureFormat.RGBA32, false);
+        Color crema = new Color(0.95f, 0.93f, 0.88f);
+        Color fosc = new Color(0.18f, 0.20f, 0.22f);
+        Color verd = new Color(0.18f, 0.68f, 0.32f);
+        Color vermell = new Color(0.82f, 0.22f, 0.18f);
+        for (int y = 0; y < mida; y++)
+            for (int x = 0; x < mida; x++)
+            {
+                float dx = x - mida * 0.5f + 0.5f;
+                float dy = y - mida * 0.5f + 0.5f;
+                float r = Mathf.Sqrt(dx * dx + dy * dy);
+                if (r > 120f) { t.SetPixel(x, y, Color.clear); continue; }
+                Color c = r > 112f ? new Color(0.25f, 0.27f, 0.29f) : crema;
+                float grau = Mathf.Atan2(-dx, dy) * Mathf.Rad2Deg; // 0 = amunt, + = CCW
+                float frac = (130f - grau) / 260f;                 // 0..1 = 0..6000 N
+                if (frac >= 0f && frac <= 1f)
+                {
+                    if (r >= 96f && r <= 107f && Mathf.Abs(frac * 12f - Mathf.Round(frac * 12f)) < 0.032f)
+                        c = fosc;
+                    if (r >= 108f && r <= 114f && frac >= 0.60f && frac <= 0.74f) c = verd;
+                    if (r >= 108f && r <= 114f && frac >= 0.86f) c = vermell;
+                }
+                if (r < 9f) c = fosc;
+                t.SetPixel(x, y, c);
+            }
+        t.name = "T_Manometre";
+        t.Apply(false, false);
+        AssetDatabase.CreateAsset(t, CarpetaTextures + "/T_Manometre.asset");
+        s = UnityEngine.Sprite.Create(t, new Rect(0, 0, mida, mida), new Vector2(0.5f, 0.5f), 100f);
+        s.name = "S_Manometre";
+        AssetDatabase.CreateAsset(s, path);
+        return s;
+    }
+
     static Texture2D SorollSuau(int w, int h, Color baseC, float amp, int seed)
     {
         Texture2D t = new Texture2D(w, h, TextureFormat.RGB24, false);

@@ -77,14 +77,15 @@ namespace EETAC
             else
             {
                 resolt = true;
-                Estat("Vol estabilitzat · Porta oberta!", true);
-                if (porta != null)
+                Estat("Vol estabilitzat · Recull el fragment MV!", true);
+                // La porta no s'obre directament: cal recollir el fragment i
+                // inserir-lo al lector (MVLectorPorta) per fer girar la fulla.
+                if (fragmentMV != null)
                 {
-                    MVPorta portaAnimada = porta.GetComponent<MVPorta>();
-                    if (portaAnimada != null) portaAnimada.Obra();
-                    else porta.SetActive(false); // compatibilitat amb escenes velles
+                    fragmentMV.SetActive(true);
+                    MVInteractable inter = fragmentMV.GetComponent<MVInteractable>();
+                    if (inter != null) inter.Actiu = true;
                 }
-                if (fragmentMV != null) fragmentMV.SetActive(true);
             }
         }
 

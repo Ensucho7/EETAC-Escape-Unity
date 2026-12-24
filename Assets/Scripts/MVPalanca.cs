@@ -136,7 +136,16 @@ public class MVPalanca : MonoBehaviour
         return false;
     }
 
-    void OnDisable() => AlliberaJugador();
+    void OnEnable()
+    {
+        if (clic != null) clic.Enable();
+    }
+
+    void OnDisable()
+    {
+        if (clic != null) clic.Disable();
+        AlliberaJugador();
+    }
 
     public void AplicaValor(float nou)
     {
