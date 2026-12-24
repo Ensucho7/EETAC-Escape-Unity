@@ -16,7 +16,7 @@ public static class MVNivellSetup
     static Font font;
     static Material pizarra, fusta, terrazo, guix, salvia, rodapi, acustic;
     static Material alumini, acer, vidre, ledBlanc, ledVerd, tiza, coral;
-    static Material blau, taronja, verd, suro, feltre, pantalla, cautxu;
+    static Material blau, taronja, verd, suro, feltre, pantalla, cautxu, passadis;
 
     [MenuItem("EETAC/Crear Nivell 1 MV")]
     public static void CrearNivell()
@@ -118,6 +118,7 @@ public static class MVNivellSetup
         feltre = MVTextures.Material("M_Feltre", new Color(0.28f, 0.28f, 0.30f), 0.02f);
         pantalla = MVTextures.Material("M_Pantalla", new Color(0.04f, 0.07f, 0.09f), 0.15f);
         cautxu = MVTextures.Material("M_Cautxu", new Color(0.12f, 0.12f, 0.13f), 0.05f);
+        passadis = MVTextures.Material("M_Passadis", new Color(0.30f, 0.33f, 0.36f), 0.08f);
     }
 
     static void ConfiguraAmbient()
@@ -133,10 +134,29 @@ public static class MVNivellSetup
         Cub(aula, "Sostre", new Vector3(0, 3.48f, 0), new Vector3(12.2f, 0.16f, 9.2f), acustic);
 
         // Parets: guix crema + fris inferior salvia + rodapié.
-        Paret(aula, "ParetNord", new Vector3(0, 1.7f, 4.5f), new Vector3(12.2f, 3.4f, 0.2f), true);
+        // La paret nord es divideix per deixar un buit real a la porta (x 4,03..5,17, y 0..2,22).
+        Paret(aula, "ParetNordEsq", new Vector3(-1.035f, 1.7f, 4.5f), new Vector3(10.13f, 3.4f, 0.2f), true);
+        Paret(aula, "ParetNordDreta", new Vector3(5.635f, 1.7f, 4.5f), new Vector3(0.93f, 3.4f, 0.2f), true);
+        Cub(aula, "ParetNordLintel", new Vector3(4.6f, 2.81f, 4.5f), new Vector3(1.14f, 1.18f, 0.2f), guix);
         Paret(aula, "ParetSud", new Vector3(0, 1.7f, -4.5f), new Vector3(12.2f, 3.4f, 0.2f), true);
         Paret(aula, "ParetEst", new Vector3(6f, 1.7f, 0), new Vector3(0.2f, 3.4f, 9.2f), true);
         Paret(aula, "ParetOest", new Vector3(-6f, 1.7f, 0), new Vector3(0.2f, 3.4f, 9.2f), false);
+
+        // Corredor curt darrere la porta: en obrir-la es veu un pas real, no el mur.
+        Cub(aula, "Passadis_Terra", new Vector3(4.6f, -0.08f, 5.4f), new Vector3(1.4f, 0.16f, 1.8f), terrazo);
+        Cub(aula, "Passadis_Sostre", new Vector3(4.6f, 2.90f, 5.4f), new Vector3(1.4f, 0.10f, 1.8f), acustic, false);
+        Cub(aula, "Passadis_Esq", new Vector3(3.96f, 1.45f, 5.4f), new Vector3(0.12f, 2.9f, 1.8f), passadis);
+        Cub(aula, "Passadis_Dret", new Vector3(5.24f, 1.45f, 5.4f), new Vector3(0.12f, 2.9f, 1.8f), passadis);
+        Cub(aula, "Passadis_Fons", new Vector3(4.6f, 1.45f, 6.24f), new Vector3(1.4f, 2.9f, 0.12f), passadis);
+        Cub(aula, "Passadis_Llum", new Vector3(4.6f, 2.70f, 6.16f), new Vector3(0.6f, 0.10f, 0.03f), ledVerd, false);
+        GameObject llumPas = new GameObject("MV_LlumPassadis", typeof(Light));
+        llumPas.transform.SetParent(aula, false);
+        llumPas.transform.position = new Vector3(4.6f, 2.4f, 5.7f);
+        Light lp = llumPas.GetComponent<Light>();
+        lp.type = LightType.Point;
+        lp.intensity = 0.35f;
+        lp.range = 2.8f;
+        lp.color = new Color(0.85f, 1f, 0.9f);
 
         // Fals sostre registrable: retícula d'alumini 60x60 cm + panells LED.
         for (int x = -6; x <= 6; x += 1)
@@ -271,7 +291,18 @@ public static class MVNivellSetup
         Cub(aula, "Porta_JambaEsq", p + new Vector3(-0.62f, 0, -0.04f), new Vector3(0.10f, 2.28f, 0.14f), fusta, false);
         Cub(aula, "Porta_JambaDreta", p + new Vector3(0.62f, 0, -0.04f), new Vector3(0.10f, 2.28f, 0.14f), fusta, false);
 
-        GameObject fulla = Cub(aula, "MV_Porta", p, new Vector3(1.14f, 2.20f, 0.08f), fusta);
+        // Bisagra esquerra (x = 4,03): MVVolPuzzle crida Obra() i la fulla gira cap a dins.
+        GameObject bisagra = new GameObject("MV_Porta");
+        bisagra.transform.SetParent(aula, false);
+        bisagra.transform.position = p + new Vector3(-0.57f, 0f, 0f);
+        MVPorta portaScript = bisagra.AddComponent<MVPorta>();
+        SerializedObject pso = new SerializedObject(portaScript);
+        pso.FindProperty("angleObert").floatValue = 100f;
+        pso.FindProperty("duracio").floatValue = 1.2f;
+        pso.ApplyModifiedPropertiesWithoutUndo();
+
+        GameObject fulla = Cub(bisagra.transform, "Porta_Fulla", new Vector3(0.57f, 0, 0),
+            new Vector3(1.14f, 2.20f, 0.08f), fusta);
         Cub(fulla.transform, "Porta_Vidre", new Vector3(0, 0.55f, -0.05f), new Vector3(0.32f, 0.72f, 0.02f), vidre, false);
         Cub(fulla.transform, "Porta_MarcVidre", new Vector3(0, 0.55f, -0.045f), new Vector3(0.36f, 0.76f, 0.015f), alumini, false);
         Cub(fulla.transform, "Porta_Placa", new Vector3(-0.43f, -0.05f, -0.05f), new Vector3(0.07f, 0.16f, 0.02f), alumini, false);

@@ -48,6 +48,8 @@ namespace EETAC
             }
             if (botoProva != null) botoProva.onClick.AddListener(Comprova);
             if (fragmentMV != null) fragmentMV.SetActive(false);
+            MVPorta portaAnimada = porta != null ? porta.GetComponent<MVPorta>() : null;
+            if (portaAnimada != null) portaAnimada.Tanca();
             Estat("Ajusta V i α i prem «Prova de vol»", false);
         }
 
@@ -75,8 +77,13 @@ namespace EETAC
             else
             {
                 resolt = true;
-                Estat("Vol estabilitzat · Porta desbloquejada!", true);
-                if (porta != null) porta.SetActive(false);
+                Estat("Vol estabilitzat · Porta oberta!", true);
+                if (porta != null)
+                {
+                    MVPorta portaAnimada = porta.GetComponent<MVPorta>();
+                    if (portaAnimada != null) portaAnimada.Obra();
+                    else porta.SetActive(false); // compatibilitat amb escenes velles
+                }
                 if (fragmentMV != null) fragmentMV.SetActive(true);
             }
         }
