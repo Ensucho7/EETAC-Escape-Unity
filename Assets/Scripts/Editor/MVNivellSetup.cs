@@ -34,44 +34,31 @@ public static class MVNivellSetup
             if (arrel.name.StartsWith("MV_")) Object.DestroyImmediate(arrel);
 
         GameObject aula = new GameObject("MV_Aula");
-        Cub(aula.transform, "Terra", new Vector3(0, -0.1f, 0), new Vector3(8.2f, 0.2f, 7.2f), "TerraPolit");
-        Cub(aula.transform, "Sostre", new Vector3(0, 3.3f, 0), new Vector3(8.2f, 0.2f, 7.2f), "Sostre");
-        Cub(aula.transform, "ParetNord", new Vector3(0, 1.6f, 3.5f), new Vector3(8.2f, 3.2f, 0.2f), "Guix");
-        Cub(aula.transform, "ParetSud", new Vector3(0, 1.6f, -3.5f), new Vector3(8.2f, 3.2f, 0.2f), "Guix");
-        Cub(aula.transform, "ParetOest", new Vector3(-4f, 1.6f, 0), new Vector3(0.2f, 3.2f, 7.2f), "Guix");
-        Cub(aula.transform, "ParetEst", new Vector3(4f, 1.6f, 0), new Vector3(0.2f, 3.2f, 7.2f), "Guix");
+        ConstrueixAula(aula.transform);
 
-        // Pissarra i taula del professor.
-        Cub(aula.transform, "Pissarra", new Vector3(-0.6f, 1.85f, 3.37f), new Vector3(4.2f, 1.5f, 0.08f), "GuixVerd");
-        Cub(aula.transform, "Taula_Tapa", new Vector3(0f, 0.78f, 2.2f), new Vector3(2.4f, 0.08f, 0.9f), "Roure");
-        Cub(aula.transform, "Taula_PotaEsq", new Vector3(-1.05f, 0.38f, 2.2f), new Vector3(0.1f, 0.76f, 0.75f), "Acer");
-        Cub(aula.transform, "Taula_PotaDreta", new Vector3(1.05f, 0.38f, 2.2f), new Vector3(0.1f, 0.76f, 0.75f), "Acer");
-
-        // Porta de l'aula i fragment de recompensa.
-        GameObject porta = Cub(aula.transform, "MV_Porta", new Vector3(3.86f, 1.1f, 1.0f), new Vector3(0.12f, 2.2f, 1.1f), "Roure");
-        GameObject fragment = Cub(aula.transform, "MV_FragmentMV", new Vector3(0f, 1.02f, 2.2f), new Vector3(0.35f, 0.35f, 0.35f), "Verd");
-
-        // Pistes a la paret (Canvas World Space).
+        // Pistes a la paret (Canvas World Space, orientats cap a l'alumne).
         Pissarra(aula.transform);
         PosterStall(aula.transform);
+        RetolSortida(aula.transform);
 
         // Panell de control a pantalla (Canvas Screen Space Overlay).
         Transform panell = CreaCanvasPantalla();
+        Transform canvasArrel = panell.parent;
         Slider sliderV = CreaSlider(panell, "SliderVelocitat", 80f);
         Slider sliderA = CreaSlider(panell, "SliderAngle", -25f);
         Button boto = CreaBoto(panell, "BotoProva", "Prova de vol", -95f);
         Text estat = CreaText(panell, "TextEstat",
             "Ajusta V i α i prem «Prova de vol»", 22, Color.white,
             new Vector2(0, -160f), new Vector2(300, 70), TextAnchor.MiddleCenter);
+        CreaJoystick(canvasArrel);
 
         // Input System UI (el projecte només fa servir New Input System).
         new GameObject("MV_EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
 
-        // Càmera i llum per poder fer Play directament.
-        GameObject cam = new GameObject("MV_Camera", typeof(Camera));
-        cam.tag = "MainCamera";
-        cam.transform.position = new Vector3(0f, 1.65f, -2.3f);
-        cam.transform.LookAt(new Vector3(0f, 1.55f, 3.4f));
+        // Jugador en primera persona: WASD + rató a l'editor, joystick al mòbil.
+        CreaJugador();
+
+        // Llum per poder fer Play directament.
         GameObject llum = new GameObject("MV_Llum", typeof(Light));
         llum.GetComponent<Light>().type = LightType.Directional;
         llum.GetComponent<Light>().intensity = 1.3f;
@@ -85,42 +72,84 @@ public static class MVNivellSetup
         so.FindProperty("sliderAngle").objectReferenceValue = sliderA;
         so.FindProperty("textEstat").objectReferenceValue = estat;
         so.FindProperty("botoProva").objectReferenceValue = boto;
-        so.FindProperty("porta").objectReferenceValue = porta;
-        so.FindProperty("fragmentMV").objectReferenceValue = fragment;
+        so.FindProperty("porta").objectReferenceValue = GameObject.Find("MV_Porta");
+        so.FindProperty("fragmentMV").objectReferenceValue = GameObject.Find("MV_FragmentMV");
         so.ApplyModifiedPropertiesWithoutUndo();
 
         EditorSceneManager.MarkSceneDirty(escena);
         EditorSceneManager.SaveScene(escena);
         AssetDatabase.SaveAssets();
-        Debug.Log("Nivell 1 MV creat a " + Escena + " · porta i fragment connectats a MVVolPuzzle.");
+        Debug.Log("Nivell 1 MV creat a " + Escena + " · aula, jugador i puzzle connectats.");
     }
 
-    static GameObject Cub(Transform pare, string nom, Vector3 pos, Vector3 mida, string material)
+    static void ConstrueixAula(Transform aula)
     {
-        GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        go.name = "MV_" + nom;
-        go.transform.SetParent(pare, false);
-        go.transform.localPosition = pos;
-        go.transform.localScale = mida;
-        Material mat = AssetDatabase.LoadAssetAtPath<Material>(Materials + material + ".mat");
-        if (mat != null) go.GetComponent<Renderer>().sharedMaterial = mat;
-        return go;
+        // Aula gran: 12 x 9 x 3,4 m.
+        Cub(aula, "Terra", new Vector3(0, -0.1f, 0), new Vector3(12.2f, 0.2f, 9.2f), "TerraPolit");
+        Cub(aula, "Sostre", new Vector3(0, 3.5f, 0), new Vector3(12.2f, 0.2f, 9.2f), "Sostre");
+        Cub(aula, "ParetNord", new Vector3(0, 1.7f, 4.5f), new Vector3(12.2f, 3.4f, 0.2f), "Guix");
+        Cub(aula, "ParetSud", new Vector3(0, 1.7f, -4.5f), new Vector3(12.2f, 3.4f, 0.2f), "Guix");
+        Cub(aula, "ParetOest", new Vector3(-6f, 1.7f, 0), new Vector3(0.2f, 3.4f, 9.2f), "Guix");
+        Cub(aula, "ParetEst", new Vector3(6f, 1.7f, 0), new Vector3(0.2f, 3.4f, 9.2f), "Guix");
+
+        // Pissarra i taula del professor.
+        Cub(aula, "Pissarra", new Vector3(-1.4f, 1.9f, 4.37f), new Vector3(5f, 1.6f, 0.08f), "GuixVerd");
+        Taula(aula, "Taula_Prof", new Vector3(-1.4f, 0f, 3.15f), 2.6f, 0.9f);
+
+        // Porta de sortida i fragment de recompensa.
+        Cub(aula, "MV_Porta", new Vector3(4.6f, 1.1f, 4.37f), new Vector3(1.1f, 2.2f, 0.12f), "Roure");
+        Cub(aula, "MV_FragmentMV", new Vector3(-1.4f, 1.02f, 3.15f), new Vector3(0.35f, 0.35f, 0.35f), "Verd");
+
+        // 9 taules d'alumne amb cadira (3 columnes x 3 files), mirant a la pissarra.
+        float[] columnes = { -3.4f, -0.4f, 2.6f };
+        float[] files = { -2.8f, -1.3f, 0.2f };
+        for (int c = 0; c < columnes.Length; c++)
+            for (int f = 0; f < files.Length; f++)
+            {
+                string id = "MV_Taula_" + (c + 1) + "_" + (f + 1);
+                Vector3 pos = new Vector3(columnes[c], 0f, files[f]);
+                Taula(aula, id, pos, 1.3f, 0.65f);
+                Cadira(aula, "MV_Cadira_" + (c + 1) + "_" + (f + 1),
+                    new Vector3(pos.x, 0f, pos.z - 0.62f));
+            }
+    }
+
+    static void Taula(Transform pare, string nom, Vector3 pos, float amplada, float fondaria)
+    {
+        Cub(pare, nom + "_Tapa", pos + new Vector3(0, 0.76f, 0),
+            new Vector3(amplada, 0.06f, fondaria), "Roure");
+        float x = amplada * 0.5f - 0.08f;
+        float z = fondaria * 0.5f - 0.08f;
+        Cub(pare, nom + "_Pota1", pos + new Vector3(-x, 0.37f, -z), new Vector3(0.07f, 0.74f, 0.07f), "Acer");
+        Cub(pare, nom + "_Pota2", pos + new Vector3(x, 0.37f, -z), new Vector3(0.07f, 0.74f, 0.07f), "Acer");
+        Cub(pare, nom + "_Pota3", pos + new Vector3(-x, 0.37f, z), new Vector3(0.07f, 0.74f, 0.07f), "Acer");
+        Cub(pare, nom + "_Pota4", pos + new Vector3(x, 0.37f, z), new Vector3(0.07f, 0.74f, 0.07f), "Acer");
+    }
+
+    static void Cadira(Transform pare, string nom, Vector3 pos)
+    {
+        Cub(pare, nom + "_Seient", pos + new Vector3(0, 0.46f, 0), new Vector3(0.46f, 0.05f, 0.46f), "Roure");
+        Cub(pare, nom + "_Respaldar", pos + new Vector3(0, 0.72f, -0.21f), new Vector3(0.46f, 0.5f, 0.05f), "Roure");
+        Cub(pare, nom + "_Pota1", pos + new Vector3(-0.19f, 0.22f, -0.19f), new Vector3(0.05f, 0.44f, 0.05f), "Acer");
+        Cub(pare, nom + "_Pota2", pos + new Vector3(0.19f, 0.22f, -0.19f), new Vector3(0.05f, 0.44f, 0.05f), "Acer");
+        Cub(pare, nom + "_Pota3", pos + new Vector3(-0.19f, 0.22f, 0.19f), new Vector3(0.05f, 0.44f, 0.05f), "Acer");
+        Cub(pare, nom + "_Pota4", pos + new Vector3(0.19f, 0.22f, 0.19f), new Vector3(0.05f, 0.44f, 0.05f), "Acer");
     }
 
     static void Pissarra(Transform pare)
     {
-        Canvas c = CreaCanvasMón(pare, "MV_Pissarra", new Vector3(-0.6f, 1.85f, 3.31f),
-            new Vector2(392, 140));
+        Canvas c = CreaCanvasMón(pare, "MV_Pissarra", new Vector3(-1.4f, 1.9f, 4.31f),
+            new Vector2(480, 150));
         Fons(c.transform, new Color(0.08f, 0.22f, 0.16f));
         CreaText(c.transform, "ClausSustentacio",
             "L = ½·ρ·V²·S·CL     ρ = 1,225 kg/m³     S = 16 m²     W = 4.000 N\n\n" +
             "Per sustainar el pes (L ≥ W):   V ≥ 28 m/s",
-            30, Color.white, Vector2.zero, new Vector2(380, 130), TextAnchor.MiddleCenter);
+            34, Color.white, Vector2.zero, new Vector2(466, 140), TextAnchor.MiddleCenter);
     }
 
     static void PosterStall(Transform pare)
     {
-        Canvas c = CreaCanvasMón(pare, "MV_PosterStall", new Vector3(2.55f, 1.8f, 3.31f),
+        Canvas c = CreaCanvasMón(pare, "MV_PosterStall", new Vector3(2.4f, 1.9f, 4.31f),
             new Vector2(180, 180));
         Fons(c.transform, new Color(0.42f, 0.10f, 0.10f));
         CreaText(c.transform, "ClausStall",
@@ -128,18 +157,66 @@ public static class MVNivellSetup
             26, Color.white, Vector2.zero, new Vector2(172, 172), TextAnchor.MiddleCenter);
     }
 
+    static void RetolSortida(Transform pare)
+    {
+        Canvas c = CreaCanvasMón(pare, "MV_RetolSortida", new Vector3(4.6f, 2.65f, 4.31f),
+            new Vector2(140, 34));
+        Fons(c.transform, new Color(0.12f, 0.35f, 0.18f));
+        CreaText(c.transform, "TextSortida", "SORTIDA", 24, Color.white,
+            Vector2.zero, new Vector2(136, 30), TextAnchor.MiddleCenter);
+    }
+
+    // Rotació zero: la cara frontal del Canvas UI mira cap a -Z (cap a l'alumne),
+    // sense l'efecte mirall que donava la rotació de 180°.
     static Canvas CreaCanvasMón(Transform pare, string nom, Vector3 pos, Vector2 midaPx)
     {
         GameObject go = new GameObject(nom, typeof(RectTransform));
         go.transform.SetParent(pare, false);
         go.transform.localPosition = pos;
-        go.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+        go.transform.localRotation = Quaternion.identity;
         Canvas c = go.AddComponent<Canvas>();
         c.renderMode = RenderMode.WorldSpace;
         RectTransform rt = go.GetComponent<RectTransform>();
         rt.sizeDelta = midaPx;
         rt.localScale = Vector3.one * 0.01f; // 100 px = 1 unitat del món
         return c;
+    }
+
+    static void CreaJugador()
+    {
+        GameObject jugador = new GameObject("MV_Jugador", typeof(CharacterController));
+        jugador.tag = "Player";
+        jugador.transform.position = new Vector3(-1.9f, 0.9f, -3.7f); // passadís entre columnes
+        CharacterController cc = jugador.GetComponent<CharacterController>();
+        cc.height = 1.8f;
+        cc.radius = 0.3f;
+        cc.center = Vector3.zero;
+
+        GameObject cam = new GameObject("MV_Camera", typeof(Camera), typeof(AudioListener));
+        cam.tag = "MainCamera";
+        cam.transform.SetParent(jugador.transform, false);
+        cam.transform.localPosition = new Vector3(0f, 0.75f, 0f);
+
+        GameObject baseJoy = new GameObject("MV_JoystickBase", typeof(RectTransform), typeof(Image));
+        baseJoy.transform.SetParent(GameObject.Find("MV_Panell").transform, false);
+        RectTransform b = baseJoy.GetComponent<RectTransform>();
+        b.anchorMin = b.anchorMax = new Vector2(0f, 0f);
+        b.anchoredPosition = new Vector2(150f, 150f);
+        b.sizeDelta = new Vector2(150f, 150f);
+        baseJoy.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.18f);
+
+        GameObject palanca = new GameObject("MV_JoystickPalanca", typeof(RectTransform), typeof(Image));
+        palanca.transform.SetParent(baseJoy.transform, false);
+        Centra(palanca.GetComponent<RectTransform>(), Vector2.zero, new Vector2(64f, 64f));
+        palanca.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.55f);
+
+        JugadorPrimeraPersona jp = jugador.AddComponent<JugadorPrimeraPersona>();
+        SerializedObject so = new SerializedObject(jp);
+        so.FindProperty("cap").objectReferenceValue = cam.transform;
+        so.FindProperty("joystickBase").objectReferenceValue = b;
+        so.FindProperty("joystickPalanca").objectReferenceValue = palanca.GetComponent<RectTransform>();
+        so.FindProperty("sensibilitat").floatValue = 70f;
+        so.ApplyModifiedPropertiesWithoutUndo();
     }
 
     static Transform CreaCanvasPantalla()
@@ -167,8 +244,8 @@ public static class MVNivellSetup
             20, Color.white, new Vector2(0, 130f), new Vector2(300, 28), TextAnchor.MiddleLeft);
         CreaText(panel.transform, "EtiquetaA", "Angle d'atac α (°)",
             20, Color.white, new Vector2(0, 25f), new Vector2(300, 28), TextAnchor.MiddleLeft);
-        CreaText(panel.transform, "Ajuda", "Pistes: a la pissarra i al pòster roig",
-            16, new Color(0.75f, 0.78f, 0.82f), new Vector2(0, -200f), new Vector2(310, 30), TextAnchor.MiddleCenter);
+        CreaText(panel.transform, "Ajuda", "WASD per moure't · mantén clic i arrossega per mirar",
+            16, new Color(0.75f, 0.78f, 0.82f), new Vector2(0, -200f), new Vector2(320, 30), TextAnchor.MiddleCenter);
         return panel.transform;
     }
 
@@ -269,5 +346,17 @@ public static class MVNivellSetup
         rt.anchorMax = Vector2.one;
         rt.offsetMin = Vector2.zero;
         rt.offsetMax = Vector2.zero;
+    }
+
+    static GameObject Cub(Transform pare, string nom, Vector3 pos, Vector3 mida, string material)
+    {
+        GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        go.name = "MV_" + nom;
+        go.transform.SetParent(pare, false);
+        go.transform.localPosition = pos;
+        go.transform.localScale = mida;
+        Material mat = AssetDatabase.LoadAssetAtPath<Material>(Materials + material + ".mat");
+        if (mat != null) go.GetComponent<Renderer>().sharedMaterial = mat;
+        return go;
     }
 }
