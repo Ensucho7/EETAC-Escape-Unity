@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -5,6 +6,8 @@ namespace EETAC
 {
     // Nivell 1 - Mecànica de vol: ajusta velocitat i angle d'atac per
     // obtenir sustentació suficient sense entrar en pèrdua (stall).
+    // La lògica original (L >= W, stall, objectiu) es manté intacta;
+    // només s'afegeixen esdeveniments per a la consola física diegètica.
     public class MVVolPuzzle : MonoBehaviour
     {
         [Header("Panell de control")]
@@ -23,6 +26,11 @@ namespace EETAC
         [SerializeField] float angleObjectiu = 5f;
 
         bool resolt;
+        float velocitat = 10f;
+        float angle = 0f;
+
+        public event Action<string, bool> OnEstatCanviat;
+        public bool Resolt => resolt;
 
         void Start()
         {
@@ -43,11 +51,20 @@ namespace EETAC
             Estat("Ajusta V i α i prem «Prova de vol»", false);
         }
 
+        // La consola de palanques 3D alimenta els mateixos Sliders del puzle.
+        public void FixaValors(float novaVelocitat, float nouAngle)
+        {
+            velocitat = Mathf.Clamp(novaVelocitat, 0f, 60f);
+            angle = Mathf.Clamp(nouAngle, 0f, 25f);
+            if (sliderVelocitat != null) sliderVelocitat.value = velocitat;
+            if (sliderAngle != null) sliderAngle.value = angle;
+        }
+
         public void Comprova()
         {
             if (resolt) return;
-            float v = sliderVelocitat != null ? sliderVelocitat.value : 0f;
-            float a = sliderAngle != null ? sliderAngle.value : 0f;
+            float v = sliderVelocitat != null ? sliderVelocitat.value : velocitat;
+            float a = sliderAngle != null ? sliderAngle.value : angle;
 
             if (a >= angleStall)
                 Estat("STALL: α ≥ " + angleStall + "° · massa inclinació", false);
@@ -66,9 +83,12 @@ namespace EETAC
 
         void Estat(string missatge, bool ok)
         {
-            if (textEstat == null) return;
-            textEstat.text = missatge;
-            textEstat.color = ok ? new Color(0.35f, 0.9f, 0.45f) : new Color(1f, 0.45f, 0.35f);
+            if (textEstat != null)
+            {
+                textEstat.text = missatge;
+                textEstat.color = ok ? new Color(0.35f, 0.9f, 0.45f) : new Color(1f, 0.45f, 0.35f);
+            }
+            OnEstatCanviat?.Invoke(missatge, ok);
         }
     }
 }
