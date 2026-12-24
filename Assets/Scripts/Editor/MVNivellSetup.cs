@@ -35,6 +35,14 @@ public static class MVNivellSetup
         foreach (GameObject arrel in escena.GetRootGameObjects())
             if (arrel.name.StartsWith("MV_")) Object.DestroyImmediate(arrel);
 
+        // L'escena base inclou una "Main Camera" amb AudioListener i tag MainCamera.
+        // La retirem perquè MV_Camera sigui l'única càmera i l'únic AudioListener
+        // (evita el warning "There are 2 audio listeners" i ambigüitat de Camera.main).
+        foreach (Camera cam in Object.FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            if (!cam.name.StartsWith("MV_")) Object.DestroyImmediate(cam.gameObject);
+        foreach (AudioListener listener in Object.FindObjectsByType<AudioListener>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            Object.DestroyImmediate(listener);
+
         GameObject aula = new GameObject("MV_Aula");
         ConstrueixAula(aula.transform);
         Pissarra(aula.transform);
