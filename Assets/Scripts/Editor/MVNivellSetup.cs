@@ -31,6 +31,8 @@ public static class MVNivellSetup
         font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         if (font == null) font = Resources.GetBuiltinResource<Font>("Arial.ttf");
         CreaMaterials();
+        // Es crea després de CreaMaterials perquè aquesta esborra tot Assets/Nivell1MV.
+        Sprite esferaManometre = MVTextures.SpriteManometre();
 
         foreach (GameObject arrel in escena.GetRootGameObjects())
             if (arrel.name.StartsWith("MV_")) Object.DestroyImmediate(arrel);
@@ -46,12 +48,14 @@ public static class MVNivellSetup
         GameObject aula = new GameObject("MV_Aula");
         ConstrueixAula(aula.transform);
         Pissarra(aula.transform);
-        Porta(aula.transform);
+        MVPorta porta = Porta(aula.transform);
         DetallsParet(aula.transform);
-        Mobiliari(aula.transform);
+        GameObject fragment = Mobiliari(aula.transform);
 
-        Transform panell = CreaHUD();
-        CreaJugador(GameObject.Find("MV_Panell").transform);
+        Transform hud = CreaHUD();
+        CreaJugador(hud);
+        CreaSo();
+        CreaManometre(aula.transform, esferaManometre);
 
         GameObject eventSystem = new GameObject("MV_EventSystem",
             typeof(EventSystem), typeof(InputSystemUIInputModule));
@@ -66,26 +70,65 @@ public static class MVNivellSetup
         // Consola física diegètica sobre la taula del professor.
         MVConsolaVol consola = ConstrueixConsola();
 
+        MVSo so = Object.FindAnyObjectByType<MVSo>();
+        MVFullaNotes fulla = Object.FindAnyObjectByType<MVFullaNotes>();
+        MVManometre manometre = Object.FindAnyObjectByType<MVManometre>();
+
         // Connecta MVVolPuzzle amb la porta i el fragment (sense HUD flotant).
         GameObject control = new GameObject("MV_PanellVol");
         MVVolPuzzle puzzle = control.AddComponent<MVVolPuzzle>();
-        SerializedObject so = new SerializedObject(puzzle);
-        so.FindProperty("porta").objectReferenceValue = GameObject.Find("MV_Porta");
-        so.FindProperty("fragmentMV").objectReferenceValue = GameObject.Find("MV_FragmentMV");
-        so.FindProperty("velocitatMinima").floatValue = 28f;
-        so.FindProperty("angleStall").floatValue = 15f;
-        so.FindProperty("angleObjectiu").floatValue = 5f;
-        so.ApplyModifiedPropertiesWithoutUndo();
+        SerializedObject pso = new SerializedObject(puzzle);
+        pso.FindProperty("porta").objectReferenceValue = GameObject.Find("MV_Porta");
+        pso.FindProperty("fragmentMV").objectReferenceValue = fragment;
+        pso.FindProperty("velocitatMinima").floatValue = 28f;
+        pso.FindProperty("angleStall").floatValue = 15f;
+        pso.FindProperty("angleObjectiu").floatValue = 5f;
+        pso.ApplyModifiedPropertiesWithoutUndo();
 
-        SerializedObject cso = new SerializedObject(consola);
-        cso.FindProperty("puzzle").objectReferenceValue = puzzle;
-        cso.FindProperty("ledPorta").objectReferenceValue = GameObject.Find("MV_PilotPorta").GetComponent<Renderer>();
-        cso.ApplyModifiedPropertiesWithoutUndo();
+        Camp(consola, "puzzle", puzzle);
+        Camp(consola, "manometre", manometre);
+        Camp(consola, "so", so);
+        Camp(consola, "ledPorta", GameObject.Find("MV_PilotPorta").GetComponent<Renderer>());
+
+        // Interruptor de la paret -> alimenta la consola.
+        MVInterruptor interruptor = Object.FindAnyObjectByType<MVInterruptor>();
+        Camp(interruptor, "consola", consola);
+        Camp(interruptor, "tecla", GameObject.Find("MV_Interruptor_Tecla").transform);
+        Camp(interruptor, "so", so);
+
+        // Tres pistes + nota del calaix -> fulla de notes i so.
+        foreach (MVPistaNota pista in Object.FindObjectsByType<MVPistaNota>(
+                     FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            Camp(pista, "fulla", fulla);
+            Camp(pista, "so", so);
+        }
+
+        // Candado del calaix (codi 028 = V mínima).
+        MVCandado candado = Object.FindAnyObjectByType<MVCandado>();
+        Camp(candado, "panell", GameObject.Find("MV_Teclat"));
+        Camp(candado, "display", GameObject.Find("MV_CodiDisplay").GetComponent<Text>());
+        Camp(candado, "calaix", GameObject.Find("MV_Calaix").transform);
+        Camp(candado, "notaInterior", GameObject.Find("MV_NotaCalaix").GetComponent<MVInteractable>());
+        Camp(candado, "so", so);
+
+        // Fragment MV -> lector al costat de la porta -> obre la fulla.
+        MVFragment fragmentScript = Object.FindAnyObjectByType<MVFragment>();
+        MVLectorPorta lector = Object.FindAnyObjectByType<MVLectorPorta>();
+        Camp(fragmentScript, "lector", lector.GetComponent<MVInteractable>());
+        Camp(fragmentScript, "so", so);
+        Camp(lector, "porta", porta);
+        Camp(lector, "led", GameObject.Find("MV_LectorLED").GetComponent<Renderer>());
+        Camp(lector, "so", so);
+
+        // Interacció amb E en primera persona.
+        Camp(Object.FindAnyObjectByType<MVInteraccions>(), "prompt",
+            GameObject.Find("MV_Prompt").GetComponent<Text>());
 
         EditorSceneManager.MarkSceneDirty(escena);
         EditorSceneManager.SaveScene(escena);
         AssetDatabase.SaveAssets();
-        Debug.Log("Aula MV reconstruïda: pissarra única, consola de palanques, mobiliari i il·luminació.");
+        Debug.Log("Aula MV reconstruïda: interruptor, calaix amb codi, manòmetre, 3 pistes, fragment, lector i àudio.");
     }
 
     static void CreaMaterials()
@@ -292,7 +335,7 @@ public static class MVNivellSetup
     }
 
     // ---------- Porta de sortida ----------
-    static void Porta(Transform aula)
+    static MVPorta Porta(Transform aula)
     {
         Vector3 p = new Vector3(4.6f, 1.1f, 4.37f);
         Cub(aula, "Porta_MarcSup", p + new Vector3(0, 1.12f, -0.04f), new Vector3(1.3f, 0.10f, 0.14f), fusta, false);
@@ -331,6 +374,30 @@ public static class MVNivellSetup
         pilot.transform.localScale = Vector3.one * 0.05f;
         pilot.GetComponent<Renderer>().sharedMaterial = MVTextures.Material("M_Pilot", new Color(0.85f, 0.18f, 0.15f),
             0.2f, 0f, null, new Color(0.7f, 0.1f, 0.08f));
+
+        // Lector del fragment MV, a la dreta del marc de la porta (contenidor sense escala).
+        GameObject lector = new GameObject("MV_Lector");
+        lector.transform.SetParent(aula, false);
+        lector.transform.localPosition = new Vector3(5.50f, 1.25f, 4.36f);
+        Cub(lector.transform, "Lector_Caixa", Vector3.zero,
+            new Vector3(0.20f, 0.28f, 0.04f), acer, false);
+        BoxCollider lc = lector.AddComponent<BoxCollider>();
+        lc.size = new Vector3(0.24f, 0.32f, 0.10f); // zona de clic còmoda per a la mirilla
+        Cub(lector.transform, "Lector_Ranura", new Vector3(0, 0.04f, -0.022f),
+            new Vector3(0.12f, 0.025f, 0.01f), pantalla, false);
+        GameObject ledLector = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        ledLector.name = "MV_LectorLED";
+        ledLector.transform.SetParent(lector.transform, false);
+        ledLector.transform.localPosition = new Vector3(0, -0.075f, -0.024f);
+        ledLector.transform.localScale = Vector3.one * 0.028f;
+        ledLector.GetComponent<Renderer>().sharedMaterial = MVTextures.Material("M_LectorLED",
+            new Color(0.85f, 0.18f, 0.15f), 0.2f, 0f, null, new Color(0.7f, 0.1f, 0.08f));
+        MVInteractable li = lector.AddComponent<MVInteractable>();
+        Camp(li, "missatge", "Inserir fragment MV");
+        Camp(li, "actiuInicial", false);
+        lector.AddComponent<MVLectorPorta>();
+
+        return portaScript;
     }
 
     static void DetallsParet(Transform aula)
@@ -343,22 +410,45 @@ public static class MVNivellSetup
         Cub(aula, "Rellotge_Bus", rc + new Vector3(0, 0.05f, -0.035f), new Vector3(0.012f, 0.10f, 0.006f), acer, false);
         Cub(aula, "Rellotge_Minut", rc + new Vector3(0.04f, 0, -0.035f), new Vector3(0.08f, 0.010f, 0.006f), acer, false);
 
-        // Interruptor al costat de la porta.
-        Cub(aula, "Interruptor_Base", new Vector3(3.65f, 1.25f, 4.38f), new Vector3(0.09f, 0.14f, 0.02f), ledBlanc, false);
-        Cub(aula, "Interruptor_Tecla", new Vector3(3.65f, 1.25f, 4.36f), new Vector3(0.045f, 0.07f, 0.015f), alumini, false);
+        // Interruptor de la paret, al costat de la porta: posa en tensió la consola.
+        // Contenidor sense escala perquè les peces filles no heretin la mida de la base.
+        GameObject baseInt = new GameObject("MV_InterruptorBase");
+        baseInt.transform.SetParent(aula, false);
+        baseInt.transform.localPosition = new Vector3(3.65f, 1.25f, 4.38f);
+        Cub(baseInt.transform, "Interruptor_Base", Vector3.zero,
+            new Vector3(0.09f, 0.14f, 0.02f), ledBlanc, false);
+        GameObject teclaInt = Cub(baseInt.transform, "Interruptor_Tecla", new Vector3(0, 0, -0.02f),
+            new Vector3(0.045f, 0.07f, 0.015f), alumini, false);
+        BoxCollider ib = baseInt.AddComponent<BoxCollider>();
+        ib.size = new Vector3(0.22f, 0.28f, 0.08f);
+        MVInteractable ii = baseInt.AddComponent<MVInteractable>();
+        Camp(ii, "missatge", "Activar alimentació");
+        MVInterruptor interruptor = baseInt.AddComponent<MVInterruptor>();
+        Camp(interruptor, "posicioEncesa", new Vector3(0f, -0.018f, 0f));
 
-        // Tauló de suro amb pòster aeronàutic minimalista a la paret est.
-        Cub(aula, "Suro", new Vector3(5.89f, 1.85f, -0.5f), new Vector3(0.04f, 1.1f, 1.5f), suro, false);
+        // Tauló de suro amb pòster aeronàutic minimalista a la paret est (pista 2).
+        GameObject suroPoster = Cub(aula, "Suro", new Vector3(5.89f, 1.85f, -0.5f),
+            new Vector3(0.04f, 1.1f, 1.5f), suro);
         Canvas cp = CanvasMón(aula, "MV_PosterAero", new Vector3(5.86f, 1.85f, -0.5f),
             new Vector2(130, 90), 0.01f, Quaternion.Euler(0, 90, 0));
         TextCanvas(cp.transform, "TitolPoster", "AERODINÀMICA", 16, new Color(0.18f, 0.24f, 0.32f),
             new Vector2(0, 28), new Vector2(124, 26), TextAnchor.MiddleCenter);
         TextCanvas(cp.transform, "CosPoster", "L = ½ · ρ · V² · S · C_L\nAula MV · EETAC", 12,
-            new Color(0.25f, 0.30f, 0.36f), new Vector2(0, -10), new Vector2(120, 50), TextAnchor.MiddleCenter);
+            new Color(0.25f, 0.30f, 0.36f), new Vector2(0, -8), new Vector2(120, 50), TextAnchor.MiddleCenter);
+        TextCanvas(cp.transform, "MargenPoster", "α ≈ 5°  ·  STALL ≥ 15°", 11, ColorCoral(),
+            new Vector2(0, -34), new Vector2(120, 18), TextAnchor.MiddleCenter);
+        MVInteractable ip = suroPoster.AddComponent<MVInteractable>();
+        Camp(ip, "missatge", "Llegir pòster");
+        MVPistaNota pn = suroPoster.AddComponent<MVPistaNota>();
+        Camp(pn, "titol", "PÒSTER D'AERODINÀMICA");
+        Camp(pn, "cos", "Anotació al marge del professor:\n\n" +
+            "«En vol de creuer mantén α ≈ 5°.\n" +
+            "Si α ≥ 15° l'ala entra en pèrdua (STALL) i la sustentació cau.\n" +
+            "La sustentació creix amb V² i amb C_L ≈ 2π·α (α en radiants).»");
     }
 
     // ---------- Mobiliari ----------
-    static void Mobiliari(Transform aula)
+    static GameObject Mobiliari(Transform aula)
     {
         // Taula del professor: faldó frontal, potes robustes i atrezzo.
         Vector3 tp = new Vector3(-1.0f, 0f, 3.05f);
@@ -375,8 +465,54 @@ public static class MVNivellSetup
         Cub(aula, "Atrezzo_AvioPaper", tp + new Vector3(0.55f, 0.82f, -0.15f), new Vector3(0.24f, 0.012f, 0.08f), ledBlanc, false,
             Quaternion.Euler(0, 22, 0));
 
-        // Fragment MV: apareix sobre la taula en resoldre, no flota davant la pissarra.
-        Cub(aula, "MV_FragmentMV", tp + new Vector3(-0.55f, 0.87f, -0.12f), new Vector3(0.16f, 0.10f, 0.16f), verd, false);
+        // Pista 3: nota doblada sobre la taula del professor (explica el flux del puzle).
+        GameObject notaProf = Cub(aula, "NotaProfessor", tp + new Vector3(-1.15f, 0.81f, 0.27f),
+            new Vector3(0.16f, 0.008f, 0.11f), ledBlanc, false);
+        BoxCollider npc = notaProf.AddComponent<BoxCollider>();
+        npc.size = new Vector3(2.6f, 5f, 3f);
+        AfegeixPista(notaProf, "Llegir nota", "NOTA DEL PROFESSOR",
+            "1. Activa l'interruptor de la paret, al costat de la porta: sense corrent la consola no respon.\n\n" +
+            "2. Fes el càlcul de la V mínima i obre el calaix tancat de la taula.\n\n" +
+            "3. Ajusta V i α, prem «PROVA DE VOL», recull el fragment MV i inserta'l al lector de la porta.");
+
+        // Calaix amb candado de 3 xifres (codi 028 = V mínima) a la cara frontal de la taula.
+        GameObject calaix = new GameObject("MV_Calaix");
+        calaix.transform.SetParent(aula, false);
+        calaix.transform.localPosition = tp + new Vector3(-0.95f, 0.63f, -0.40f);
+        Cub(calaix.transform, "Calaix_Cos", Vector3.zero, new Vector3(0.56f, 0.19f, 0.40f), fusta, false);
+        Cub(calaix.transform, "Calaix_Front", new Vector3(0, 0, -0.205f), new Vector3(0.60f, 0.22f, 0.025f), fusta, false);
+        Cub(calaix.transform, "Calaix_Nansa", new Vector3(0, 0, -0.226f), new Vector3(0.14f, 0.018f, 0.02f), alumini, false);
+        GameObject candado = Cub(calaix.transform, "Candado", new Vector3(0.18f, 0.02f, -0.226f),
+            new Vector3(0.09f, 0.09f, 0.02f), acer, false);
+        BoxCollider cc = candado.AddComponent<BoxCollider>();
+        cc.size = new Vector3(2.8f, 2.8f, 3f);
+        MVInteractable ci = candado.AddComponent<MVInteractable>();
+        Camp(ci, "missatge", "Candado del calaix (3 xifres)");
+        candado.AddComponent<MVCandado>();
+
+        // Nota dins del calaix: només interactiva un cop obert amb el codi correcte.
+        GameObject notaCalaix = Cub(calaix.transform, "NotaCalaix", new Vector3(-0.10f, 0.10f, -0.05f),
+            new Vector3(0.16f, 0.008f, 0.12f), ledBlanc, false);
+        BoxCollider nc = notaCalaix.AddComponent<BoxCollider>();
+        nc.size = new Vector3(2.6f, 5f, 3f);
+        MVInteractable ni = notaCalaix.AddComponent<MVInteractable>();
+        Camp(ni, "missatge", "Llegir nota del calaix");
+        Camp(ni, "actiuInicial", false);
+        AfegeixPista(notaCalaix, "", "NOTA DINS EL CALAIX",
+            "Per estabilitzar el vol:\n\n" +
+            "α ≈ 5° (tolerància ±2°).\n" +
+            "No passis de α = 15°: l'ala entra en pèrdua (STALL).\n\n" +
+            "Quan la sustentació L ≥ W i l'angle sigui estable, prem «PROVA DE VOL».");
+
+        // Fragment MV: apareix sobre la taula en resoldre i cal recollir-lo amb E.
+        GameObject fragment = Cub(aula, "FragmentMV", tp + new Vector3(-0.60f, 0.87f, 0.34f),
+            new Vector3(0.16f, 0.10f, 0.16f), verd, false);
+        BoxCollider fc = fragment.AddComponent<BoxCollider>();
+        fc.size = new Vector3(2.2f, 2.2f, 2.2f);
+        MVInteractable fi = fragment.AddComponent<MVInteractable>();
+        Camp(fi, "missatge", "Recollir fragment MV");
+        Camp(fi, "actiuInicial", false);
+        fragment.AddComponent<MVFragment>();
 
         // 9 taules + 9 cadires d'alumne.
         float[] columnes = { -3.5f, -0.5f, 2.5f };
@@ -390,6 +526,33 @@ public static class MVNivellSetup
                 CadiraAlumne(aula, "MV_Cadira_" + (c + 1) + "_" + (f + 1),
                     new Vector3(pos.x, 0, pos.z - 0.66f));
             }
+
+        // Pista 1: quadern a una mesa d'alumne amb el càlcul de V començat.
+        GameObject quadern = Cub(aula, "QuadernPista", new Vector3(-3.5f, 0.79f, -1.3f),
+            new Vector3(0.30f, 0.025f, 0.22f), pantalla);
+        BoxCollider qc = quadern.GetComponent<BoxCollider>();
+        qc.size = new Vector3(2.4f, 4f, 3f);
+        AfegeixPista(quadern, "Llegir quadern", "QUADERN DE LABORATORI · MV",
+            "Objective: L ≥ W = 4.000 N\n\n" +
+            "L = ½ · ρ · V² · S · C_L, amb ρ = 1,225 i S = 16\n" +
+            "A α = 5°: C_L ≈ 2π · (5/180) ≈ 0,55\n\n" +
+            "V² ≥ 4.000 / (0,5 · 1,225 · 16 · 0,55) ≈ 744\n" +
+            "V ≥ √744 ≈ 27,3 m/s → arrodoneix cap amunt!\n\n" +
+            "Aquesta V mínima (3 xifres) obre el calaix del pupitre.");
+
+        return fragment;
+    }
+
+    static void AfegeixPista(GameObject obj, string missatge, string titol, string cos)
+    {
+        if (!string.IsNullOrEmpty(missatge))
+        {
+            MVInteractable inter = obj.AddComponent<MVInteractable>();
+            Camp(inter, "missatge", missatge);
+        }
+        MVPistaNota pista = obj.AddComponent<MVPistaNota>();
+        Camp(pista, "titol", titol);
+        Camp(pista, "cos", cos);
     }
 
     static void TaulaAlumne(Transform pare, string id, Vector3 p)
@@ -530,7 +693,7 @@ public static class MVNivellSetup
         return p;
     }
 
-    // ---------- HUD mínim i jugador ----------
+    // ---------- HUD mínim, panells diegètics i jugador ----------
     static Transform CreaHUD()
     {
         GameObject go = new GameObject("MV_Panell", typeof(RectTransform));
@@ -547,12 +710,59 @@ public static class MVNivellSetup
         mirilla.transform.SetParent(go.transform, false);
         Centra(mirilla.GetComponent<RectTransform>(), Vector2.zero, new Vector2(6, 6));
         mirilla.GetComponent<Image>().color = new Color(1, 1, 1, 0.5f);
+        mirilla.GetComponent<Image>().raycastTarget = false;
 
-        // Avis discret a baix.
+        // Prompt d'interacció i avis discret a baix.
+        Text prompt = CreaText(go.transform, "MV_Prompt", "", 24, new Color(1f, 0.95f, 0.72f),
+            new Vector2(0, -455f), new Vector2(900, 36), TextAnchor.MiddleCenter);
+        prompt.raycastTarget = false;
         Text avis = CreaText(go.transform, "Avis",
-            "WASD moure't · Clic i arrossega per mirar o moure palanques",
-            20, new Color(1, 1, 1, 0.72f), new Vector2(0, -500f), new Vector2(900, 32), TextAnchor.MiddleCenter);
+            "WASD moure't · E interactuar · Clic i arrossega palanques",
+            18, new Color(1, 1, 1, 0.72f), new Vector2(0, -500f), new Vector2(900, 32), TextAnchor.MiddleCenter);
         avis.raycastTarget = false;
+
+        // Fulla de notes (pistes del aula), amagada fins a llegir una nota.
+        GameObject fulla = new GameObject("MV_FullaNotes", typeof(RectTransform), typeof(Image));
+        fulla.transform.SetParent(go.transform, false);
+        Estira(fulla.GetComponent<RectTransform>());
+        fulla.GetComponent<Image>().color = new Color(0.04f, 0.05f, 0.06f, 0.90f);
+        Text titol = CreaText(fulla.transform, "TitolFulla", "", 34, new Color(1f, 0.86f, 0.55f),
+            new Vector2(0, 290f), new Vector2(1100, 50), TextAnchor.MiddleCenter);
+        titol.raycastTarget = false;
+        Text cosFulla = CreaText(fulla.transform, "CosFulla", "", 28, new Color(0.95f, 0.96f, 0.94f),
+            new Vector2(0, 0), new Vector2(1100, 460), TextAnchor.MiddleCenter);
+        cosFulla.raycastTarget = false;
+        Text peuFulla = CreaText(fulla.transform, "PeuFulla", "", 20, new Color(0.7f, 0.75f, 0.78f),
+            new Vector2(0, -310f), new Vector2(900, 34), TextAnchor.MiddleCenter);
+        peuFulla.raycastTarget = false;
+        MVFullaNotes fullaScript = fulla.AddComponent<MVFullaNotes>();
+        Camp(follaScript, "fulla", fulla);
+        Camp(follaScript, "titol", titol);
+        Camp(follaScript, "cos", cosFulla);
+        Camp(follaScript, "peu", peuFulla);
+        fulla.SetActive(false);
+
+        // Teclat numèric del calaix (codi 028), amagat fins a interactuar amb el candado.
+        GameObject teclat = new GameObject("MV_Teclat", typeof(RectTransform), typeof(Image));
+        teclat.transform.SetParent(go.transform, false);
+        Estira(teclat.GetComponent<RectTransform>());
+        teclat.GetComponent<Image>().color = new Color(0.04f, 0.05f, 0.06f, 0.90f);
+        Text titolTeclat = CreaText(teclat.transform, "TitolTeclat", "CALAIX · CODI DE 3 XIFRES", 32,
+            new Color(1f, 0.86f, 0.55f), new Vector2(0, 320f), new Vector2(900, 48), TextAnchor.MiddleCenter);
+        titolTeclat.raycastTarget = false;
+        Text display = CreaText(teclat.transform, "MV_CodiDisplay", "___", 58, new Color(0.45f, 0.95f, 0.55f),
+            new Vector2(0, 225f), new Vector2(400, 76), TextAnchor.MiddleCenter);
+        display.raycastTarget = false;
+        string[] tecles = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "C", "0", "ESC" };
+        for (int i = 0; i < tecles.Length; i++)
+        {
+            int col = i % 3, fila = i / 3;
+            CreaBotoTeclat(teclat.transform, tecles[i], new Vector2((col - 1) * 115f, 95f - fila * 98f));
+        }
+        teclat.SetActive(false);
+
+        // Interacció en primera persona amb la tecla E.
+        go.AddComponent<MVInteraccions>();
 
         // Joystick per a mòbil (invisible fins a tocar la meitat esquerra).
         GameObject baseJoy = new GameObject("MV_JoystickBase", typeof(RectTransform), typeof(Image));
@@ -568,9 +778,32 @@ public static class MVNivellSetup
         Centra(palanca.GetComponent<RectTransform>(), Vector2.zero, new Vector2(64, 64));
         palanca.GetComponent<Image>().color = new Color(1, 1, 1, 0.45f);
 
-        GameObject basePanel = new GameObject("FonsPanell", typeof(RectTransform));
-        basePanel.transform.SetParent(go.transform, false);
-        return basePanel.transform;
+        return go.transform;
+    }
+
+    static void CreaBotoTeclat(Transform pare, string etiqueta, Vector2 pos)
+    {
+        GameObject b = new GameObject("Boto_" + etiqueta, typeof(RectTransform), typeof(Image), typeof(Button));
+        b.transform.SetParent(pare, false);
+        Centra(b.GetComponent<RectTransform>(), pos, new Vector2(96, 80));
+        Image im = b.GetComponent<Image>();
+        im.color = new Color(0.16f, 0.20f, 0.24f, 0.96f);
+        Button btn = b.GetComponent<Button>();
+        ColorBlock colors = btn.colors;
+        colors.highlightedColor = new Color(0.30f, 0.42f, 0.52f);
+        colors.pressedColor = new Color(0.20f, 0.65f, 0.40f);
+        btn.colors = colors;
+        Text t = CreaText(b.transform, "Txt", etiqueta, etiqueta == "ESC" ? 22 : 30, Color.white,
+            Vector2.zero, new Vector2(90, 74), TextAnchor.MiddleCenter);
+        t.raycastTarget = false;
+        btn.onClick.AddListener(() =>
+        {
+            MVCandado candado = Object.FindAnyObjectByType<MVCandado>();
+            if (candado == null) return;
+            if (etiqueta.Length == 1 && etiqueta[0] >= '0' && etiqueta[0] <= '9') candado.PremDigit(etiqueta);
+            else if (etiqueta == "C") candado.Esborra();
+            else candado.Tanca();
+        });
     }
 
     static void CreaJugador(Transform canvasHUD)
@@ -601,7 +834,80 @@ public static class MVNivellSetup
         so.ApplyModifiedPropertiesWithoutUndo();
     }
 
+    // ---------- Àudio ambiental i efectes 100% procedural ----------
+    static void CreaSo()
+    {
+        GameObject root = new GameObject("MV_So");
+        MVSo so = root.AddComponent<MVSo>();
+        Camp(so, "tictac", CreaAudio(root.transform, "MV_Tictac", 0.30f));
+        Camp(so, "zumbit", CreaAudio(root.transform, "MV_Zumbit", 0.45f));
+        Camp(so, "efectes", CreaAudio(root.transform, "MV_Efectes", 0.85f));
+    }
+
+    static AudioSource CreaAudio(Transform pare, string nom, float volum)
+    {
+        GameObject go = new GameObject(nom, typeof(AudioSource));
+        go.transform.SetParent(pare, false);
+        AudioSource a = go.GetComponent<AudioSource>();
+        a.playOnAwake = false;
+        a.spatialBlend = 0f;
+        a.volume = volum;
+        return a;
+    }
+
+    // ---------- Manòmetre analògic de sustentació L ----------
+    static void CreaManometre(Transform aula, Sprite esfera)
+    {
+        Vector3 p = new Vector3(2.45f, 1.95f, 4.35f);
+        Cub(aula, "Manometre_Placa", p, new Vector3(0.62f, 0.74f, 0.035f), acer, false);
+        Cilindre(aula, "Manometre_Carcassa", p + new Vector3(0, 0.06f, -0.035f), 0.24f, 0.035f,
+            alumini, false, Quaternion.Euler(90, 0, 0));
+
+        Canvas cm = CanvasMón(aula, "MV_Manometre", p + new Vector3(0, 0.06f, -0.056f),
+            new Vector2(220, 220), 0.001f);
+        GameObject fons = new GameObject("Esfera", typeof(RectTransform), typeof(Image));
+        fons.transform.SetParent(cm.transform, false);
+        Centra(fons.GetComponent<RectTransform>(), Vector2.zero, new Vector2(220, 220));
+        Image img = fons.GetComponent<Image>();
+        img.sprite = esfera;
+        img.raycastTarget = false;
+
+        GameObject agulla = new GameObject("Agulla", typeof(RectTransform), typeof(Image));
+        agulla.transform.SetParent(cm.transform, false);
+        RectTransform art = agulla.GetComponent<RectTransform>();
+        art.anchorMin = art.anchorMax = new Vector2(0.5f, 0.5f);
+        art.pivot = new Vector2(0.5f, 0f);
+        art.anchoredPosition = Vector2.zero;
+        art.sizeDelta = new Vector2(5, 84);
+        Image ai = agulla.GetComponent<Image>();
+        ai.color = new Color(0.85f, 0.16f, 0.14f);
+        ai.raycastTarget = false;
+
+        GameObject cargol = new GameObject("Cargol", typeof(RectTransform), typeof(Image));
+        cargol.transform.SetParent(cm.transform, false);
+        Centra(cargol.GetComponent<RectTransform>(), Vector2.zero, new Vector2(12, 12));
+        cargol.GetComponent<Image>().color = new Color(0.18f, 0.20f, 0.22f);
+        cargol.GetComponent<Image>().raycastTarget = false;
+
+        Canvas ce = CanvasMón(aula, "MV_EtiquetaManometre", p + new Vector3(0, -0.26f, -0.03f),
+            new Vector2(220, 46), 0.001f);
+        TextCanvas(ce.transform, "TxtManometre", "SUSTENTACIÓ L\nW = 4.000 N", 16,
+            ColorTiza(), Vector2.zero, new Vector2(216, 44), TextAnchor.MiddleCenter);
+
+        MVManometre man = cm.gameObject.AddComponent<MVManometre>();
+        Camp(man, "agulla", agulla.transform);
+    }
+
     // ---------- Helpers ----------
+    static void Camp(Object obj, string camp, Object valor)
+    {
+        if (obj == null) return;
+        SerializedObject so = new SerializedObject(obj);
+        SerializedProperty prop = so.FindProperty(camp);
+        if (prop != null) prop.objectReferenceValue = valor;
+        so.ApplyModifiedPropertiesWithoutUndo();
+    }
+
     static Color ColorTiza() => new Color(0.937f, 0.925f, 0.894f);
     static Color ColorCoral() => new Color(0.97f, 0.66f, 0.56f);
 
