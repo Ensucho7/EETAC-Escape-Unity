@@ -43,14 +43,12 @@ public static class MVNivellSetup
 
         // Panell de control a pantalla (Canvas Screen Space Overlay).
         Transform panell = CreaCanvasPantalla();
-        Transform canvasArrel = panell.parent;
         Slider sliderV = CreaSlider(panell, "SliderVelocitat", 80f);
         Slider sliderA = CreaSlider(panell, "SliderAngle", -25f);
         Button boto = CreaBoto(panell, "BotoProva", "Prova de vol", -95f);
         Text estat = CreaText(panell, "TextEstat",
             "Ajusta V i α i prem «Prova de vol»", 22, Color.white,
             new Vector2(0, -160f), new Vector2(300, 70), TextAnchor.MiddleCenter);
-        CreaJoystick(canvasArrel);
 
         // Input System UI (el projecte només fa servir New Input System).
         new GameObject("MV_EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
