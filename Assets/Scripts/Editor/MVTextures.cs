@@ -1,7 +1,8 @@
 using System;
-using System.IO;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Rendering;
+using Random = System.Random;
 
 // Generador de texturas i materials procedural per a l'Aula MV.
 // Detecta el Render Pipeline actiu (Built-in o URP) i crea els materials

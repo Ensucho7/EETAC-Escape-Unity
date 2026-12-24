@@ -141,7 +141,7 @@ public static class MVNivellSetup
         // Fals sostre registrable: retícula d'alumini 60x60 cm + panells LED.
         for (int x = -6; x <= 6; x += 1)
             Cub(aula, "ReixaX_" + x, new Vector3(x, 3.385f, 0), new Vector3(0.025f, 0.025f, 9f), alumini, false);
-        for (int z = -4.5f; z <= 4.5f; z += 1f)
+        for (float z = -4.5f; z <= 4.5f; z += 1f)
             Cub(aula, "ReixaZ_" + z, new Vector3(0, 3.385f, z), new Vector3(12f, 0.025f, 0.025f), alumini, false);
 
         Vector2[] leds = { new Vector2(-3f, -2f), new Vector2(3f, -2f), new Vector2(-3f, 2f), new Vector2(3f, 2f) };
@@ -410,20 +410,20 @@ public static class MVNivellSetup
 
         // Displays digitals integrats en un replà posterior inclinat.
         Cub(c, "Consola_Repla", new Vector3(0, 0.10f, -0.20f), new Vector3(1.14f, 0.16f, 0.06f), acer, false);
-        Canvas cv = CanvasMón(c, "MV_DisplayV", new Vector3(-0.30f, 0.12f, -0.235f),
-            new Vector2(220, 60), 0.001f, Quaternion.Euler(12, 0, 0));
+        Canvas cv = CanvasMón(c, "MV_DisplayV", new Vector3(-0.30f, 0.12f, -0.26f),
+            new Vector2(220, 60), 0.001f, Quaternion.Euler(34, 0, 0));
         FonsCanvas(cv.transform, new Color(0.04f, 0.07f, 0.09f, 0.96f));
         TextCanvas(cv.transform, "TxtV", "10.0 m/s", 34, new Color(0.45f, 0.85f, 1f),
             Vector2.zero, new Vector2(212, 54), TextAnchor.MiddleCenter);
 
-        Canvas ca = CanvasMón(c, "MV_DisplayA", new Vector3(0.30f, 0.12f, -0.235f),
-            new Vector2(220, 60), 0.001f, Quaternion.Euler(12, 0, 0));
+        Canvas ca = CanvasMón(c, "MV_DisplayA", new Vector3(0.30f, 0.12f, -0.26f),
+            new Vector2(220, 60), 0.001f, Quaternion.Euler(34, 0, 0));
         FonsCanvas(ca.transform, new Color(0.04f, 0.07f, 0.09f, 0.96f));
         TextCanvas(ca.transform, "TxtA", "0.0°", 34, new Color(1f, 0.68f, 0.35f),
             Vector2.zero, new Vector2(212, 54), TextAnchor.MiddleCenter);
 
-        Canvas ce = CanvasMón(c, "MV_DisplayEstat", new Vector3(0, 0.12f, -0.235f),
-            new Vector2(180, 60), 0.001f, Quaternion.Euler(12, 0, 0));
+        Canvas ce = CanvasMón(c, "MV_DisplayEstat", new Vector3(0, 0.12f, -0.26f),
+            new Vector2(180, 60), 0.001f, Quaternion.Euler(34, 0, 0));
         FonsCanvas(ce.transform, new Color(0.04f, 0.07f, 0.09f, 0.96f));
         TextCanvas(ce.transform, "TxtEstat", "ESPERA", 20, new Color(1f, 0.45f, 0.35f),
             Vector2.zero, new Vector2(174, 54), TextAnchor.MiddleCenter);
@@ -431,8 +431,8 @@ public static class MVNivellSetup
         // Botó físic «PROVA DE VOL» + LED d'estat.
         GameObject boto = Cilindre(c, "Consola_Boto", new Vector3(0, 0.055f, 0.14f),
             0.075f, 0.035f, taronja, true);
-        Canvas cb = CanvasMón(c, "MV_RotulBoto", new Vector3(0, 0.036f, 0.215f),
-            new Vector2(180, 28), 0.001f, Quaternion.Euler(14, 0, 0));
+        Canvas cb = CanvasMón(c, "MV_RotulBoto", new Vector3(0, 0.042f, 0.215f),
+            new Vector2(180, 28), 0.001f, Quaternion.Euler(90, 0, 0));
         TextCanvas(cb.transform, "TxtBoto", "PROVA DE VOL", 20, Color.white,
             Vector2.zero, new Vector2(176, 26), TextAnchor.MiddleCenter);
 
@@ -546,7 +546,7 @@ public static class MVNivellSetup
         cam.transform.localPosition = new Vector3(0f, 0.75f, 0f);
         cam.GetComponent<Camera>().fieldOfView = 65f;
 
-        RectTransform joyBase = canvasHUD.parent.Find("MV_JoystickBase").GetComponent<RectTransform>();
+        RectTransform joyBase = canvasHUD.Find("MV_JoystickBase").GetComponent<RectTransform>();
         RectTransform joyPalanca = joyBase.Find("MV_JoystickPalanca").GetComponent<RectTransform>();
 
         JugadorPrimeraPersona jp = jugador.AddComponent<JugadorPrimeraPersona>();
