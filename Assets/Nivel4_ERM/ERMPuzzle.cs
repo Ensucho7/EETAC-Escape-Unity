@@ -1,4 +1,3 @@
-using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -6,15 +5,8 @@ namespace EETAC
 {
     public class ERMPuzzle : MonoBehaviour
     {
-        [Header("Aula")]
-        [SerializeField] Transform cameraAula;
-        [SerializeField] Transform vistaFons, vistaPorta;
-        [SerializeField] Transform porta;
-        [SerializeField] GameObject fragment;
-        [SerializeField] GameObject inici, pissarra, sortida, final;
-        [SerializeField] Button canviaVista, vesPissarra, tanca, comprova, recull, repeteix;
-
-        [Header("Suports de la biga")]
+        [SerializeField] ERMAula aula;
+        [SerializeField] Button comprova;
         [SerializeField] Slider suportA, suportB;
         [SerializeField] Text valorA, valorB, estat;
         [SerializeField] RectTransform fletxaA, fletxaB;
@@ -23,51 +15,12 @@ namespace EETAC
         const int Longitud = 6;   // m
         const int DistanciaA = 2; // m des del suport A fins a la càrrega
 
-        Vector3 posicioInicial;
-        Quaternion rotacioInicial;
-        bool miraFons, resolt;
-
         void Start()
         {
-            posicioInicial = cameraAula.position;
-            rotacioInicial = cameraAula.rotation;
-            canviaVista.onClick.AddListener(CanviaVista);
-            vesPissarra.onClick.AddListener(() => MostraPissarra(true));
-            tanca.onClick.AddListener(() => MostraPissarra(false));
             suportA.onValueChanged.AddListener(v => Actualitza());
             suportB.onValueChanged.AddListener(v => Actualitza());
             comprova.onClick.AddListener(Comprova);
-            recull.onClick.AddListener(Recull);
-            repeteix.onClick.AddListener(Reinicia);
-            Reinicia();
-        }
-
-        void Reinicia()
-        {
-            resolt = false;
-            miraFons = false;
-            cameraAula.SetPositionAndRotation(posicioInicial, rotacioInicial);
-            porta.localRotation = Quaternion.identity;
-            fragment.SetActive(false);
-            sortida.SetActive(false);
-            final.SetActive(false);
-            suportA.value = suportB.value = 0;
             Actualitza();
-            MostraPissarra(false);
-        }
-
-        void CanviaVista()
-        {
-            miraFons = !miraFons;
-            if (miraFons) cameraAula.SetPositionAndRotation(vistaFons.position, vistaFons.rotation);
-            else cameraAula.SetPositionAndRotation(posicioInicial, rotacioInicial);
-        }
-
-        void MostraPissarra(bool obre)
-        {
-            if (obre && miraFons) CanviaVista();
-            inici.SetActive(!obre);
-            pissarra.SetActive(obre);
         }
 
         void Actualitza()
@@ -83,7 +36,6 @@ namespace EETAC
 
         void Comprova()
         {
-            if (resolt) return;
             int a = (int)suportA.value;
             int b = (int)suportB.value;
             if (a + b < Carrega)
@@ -94,34 +46,7 @@ namespace EETAC
             else if (b * Longitud != Carrega * DistanciaA)
                 estat.text = "La biga encara gira. Compara B × 6 amb 12 × 2.";
             else
-            {
-                resolt = true;
-                pissarra.SetActive(false);
-                StartCoroutine(ObrePorta());
-            }
-        }
-
-        IEnumerator ObrePorta()
-        {
-            for (float t = 0; t < 1; t += Time.deltaTime)
-            {
-                float pas = Mathf.SmoothStep(0, 1, t);
-                cameraAula.position = Vector3.Lerp(posicioInicial, vistaPorta.position, pas);
-                cameraAula.rotation = Quaternion.Slerp(rotacioInicial, vistaPorta.rotation, pas);
-                porta.localRotation = Quaternion.Euler(0, 86 * pas, 0);
-                yield return null;
-            }
-            cameraAula.SetPositionAndRotation(vistaPorta.position, vistaPorta.rotation);
-            porta.localRotation = Quaternion.Euler(0, 86, 0);
-            fragment.SetActive(true);
-            sortida.SetActive(true);
-        }
-
-        void Recull()
-        {
-            fragment.SetActive(false);
-            sortida.SetActive(false);
-            final.SetActive(true);
+                aula.Resol(a);
         }
     }
 }
