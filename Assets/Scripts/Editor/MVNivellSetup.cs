@@ -736,10 +736,10 @@ public static class MVNivellSetup
             new Vector2(0, -310f), new Vector2(900, 34), TextAnchor.MiddleCenter);
         peuFulla.raycastTarget = false;
         MVFullaNotes fullaScript = fulla.AddComponent<MVFullaNotes>();
-        Camp(follaScript, "fulla", fulla);
-        Camp(follaScript, "titol", titol);
-        Camp(follaScript, "cos", cosFulla);
-        Camp(follaScript, "peu", peuFulla);
+        Camp(fullaScript, "fulla", fulla);
+        Camp(fullaScript, "titol", titol);
+        Camp(fullaScript, "cos", cosFulla);
+        Camp(fullaScript, "peu", peuFulla);
         fulla.SetActive(false);
 
         // Teclat numèric del calaix (codi 028), amagat fins a interactuar amb el candado.
