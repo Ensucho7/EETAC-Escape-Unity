@@ -899,12 +899,19 @@ public static class MVNivellSetup
     }
 
     // ---------- Helpers ----------
-    static void Camp(Object obj, string camp, Object valor)
+    static void Camp(Object obj, string camp, object valor)
     {
         if (obj == null) return;
         SerializedObject so = new SerializedObject(obj);
         SerializedProperty prop = so.FindProperty(camp);
-        if (prop != null) prop.objectReferenceValue = valor;
+        if (prop == null) return;
+        if (valor is Object referencia) prop.objectReferenceValue = referencia;
+        else if (valor is string text) prop.stringValue = text;
+        else if (valor is bool b) prop.boolValue = b;
+        else if (valor is Vector3 v) prop.vector3Value = v;
+        else if (valor is float f) prop.floatValue = f;
+        else if (valor is int n) prop.intValue = n;
+        else if (valor is Color c) prop.colorValue = c;
         so.ApplyModifiedPropertiesWithoutUndo();
     }
 
