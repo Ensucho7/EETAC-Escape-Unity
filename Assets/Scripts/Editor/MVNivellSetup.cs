@@ -105,9 +105,11 @@ public static class MVNivellSetup
         }
 
         // Candado del calaix (codi 028 = V mínima).
+        // Transform.Find sí troba fills inactius (GameObject.Find no els troba).
+        Transform teclat = hud.Find("MV_Teclat");
         MVCandado candado = Object.FindAnyObjectByType<MVCandado>();
-        Camp(candado, "panell", GameObject.Find("MV_Teclat"));
-        Camp(candado, "display", GameObject.Find("MV_CodiDisplay").GetComponent<Text>());
+        Camp(candado, "panell", teclat.gameObject);
+        Camp(candado, "display", teclat.Find("MV_CodiDisplay").GetComponent<Text>());
         Camp(candado, "calaix", GameObject.Find("MV_Calaix").transform);
         Camp(candado, "notaInterior", GameObject.Find("MV_NotaCalaix").GetComponent<MVInteractable>());
         Camp(candado, "so", so);
@@ -123,7 +125,7 @@ public static class MVNivellSetup
 
         // Interacció amb E en primera persona.
         Camp(Object.FindAnyObjectByType<MVInteraccions>(), "prompt",
-            GameObject.Find("MV_Prompt").GetComponent<Text>());
+            hud.Find("MV_Prompt").GetComponent<Text>());
 
         EditorSceneManager.MarkSceneDirty(escena);
         EditorSceneManager.SaveScene(escena);
