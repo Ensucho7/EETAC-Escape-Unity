@@ -120,7 +120,8 @@ public class MVConsolaVol : MonoBehaviour
         if (!alimentada) return;
         if (displayEstat != null)
             displayEstat.text = ok ? "VOL ESTABILITZAT" :
-                missatge.Contains("STALL") ? "PÈRDUA (STALL)" : "AJUSTA I PROVA";
+                missatge.Contains("STALL") ? "PÈRDUA (STALL)" :
+                missatge.Contains("exacte") ? "VALOR EXACTE REQUERIT" : "AJUSTA I PROVA";
 
         Color c = ok ? ledOk : missatge.Contains("STALL") ? ledError : ledEspera;
         AplicaColorLed(ledMat, c);

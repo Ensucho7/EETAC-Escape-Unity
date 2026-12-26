@@ -24,6 +24,7 @@ namespace EETAC
         [SerializeField] float velocitatMinima = 28f;
         [SerializeField] float angleStall = 15f;
         [SerializeField] float angleObjectiu = 5f;
+        [SerializeField] float tolerancia = 0.05f; // amb palanques de 0,1: només 28,0 i 5,0 passen
 
         bool resolt;
         float velocitat = 10f;
@@ -50,7 +51,7 @@ namespace EETAC
             if (fragmentMV != null) fragmentMV.SetActive(false);
             MVPorta portaAnimada = porta != null ? porta.GetComponent<MVPorta>() : null;
             if (portaAnimada != null) portaAnimada.Tanca();
-            Estat("Ajusta V i α i prem «Prova de vol»", false);
+            Estat("Ajusta V i α amb precisió i prem «Prova de vol»", false);
         }
 
         // La consola de palanques 3D alimenta els mateixos Sliders del puzle.
@@ -70,10 +71,10 @@ namespace EETAC
 
             if (a >= angleStall)
                 Estat("STALL: α ≥ " + angleStall + "° · massa inclinació", false);
-            else if (v < velocitatMinima)
-                Estat("Sustentació insuficient: cal V ≥ " + velocitatMinima + " m/s", false);
-            else if (Mathf.Abs(a - angleObjectiu) > 2f)
-                Estat("Vol inestable: mantén α ≈ " + angleObjectiu + "°", false);
+            else if (Mathf.Abs(v - velocitatMinima) > tolerancia)
+                Estat("Calibratge exacte: revisa la velocitat V", false);
+            else if (Mathf.Abs(a - angleObjectiu) > tolerancia)
+                Estat("Calibratge exacte: revisa l'angle α", false);
             else
             {
                 resolt = true;

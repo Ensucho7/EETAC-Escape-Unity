@@ -16,6 +16,7 @@ public class MVPalanca : MonoBehaviour
     [SerializeField] float minim = 0f;
     [SerializeField] float maxim = 60f;
     [SerializeField] float valor = 10f;
+    [SerializeField] float pas = 0.1f; // precisió d'un decimal per al calibratge exacte
     [SerializeField] Color colorNormal = new Color(0.25f, 0.5f, 0.85f);
     [SerializeField] Color colorRessaltat = new Color(0.55f, 0.8f, 1f);
 
@@ -79,7 +80,7 @@ public class MVPalanca : MonoBehaviour
         {
             float scroll = Mouse.current.scroll.ReadValue().y;
             if (Mathf.Abs(scroll) > 0.01f)
-                AplicaValor(valor + Mathf.Sign(scroll) * (maxim - minim) / 30f);
+                AplicaValor(valor + Mathf.Sign(scroll) * pas * 10f);
         }
 
         if (arrossegant)
@@ -150,6 +151,8 @@ public class MVPalanca : MonoBehaviour
     public void AplicaValor(float nou)
     {
         valor = Mathf.Clamp(nou, minim, maxim);
+        if (pas > 0f) valor = Mathf.Round(valor / pas) * pas;
+        valor = Mathf.Clamp(valor, minim, maxim);
         if (handle != null)
         {
             float t = maxim > minim ? (valor - minim) / (maxim - minim) : 0f;

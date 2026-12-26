@@ -71,7 +71,9 @@ public static class MVNivellSetup
         MVConsolaVol consola = ConstrueixConsola();
 
         MVSo so = Object.FindAnyObjectByType<MVSo>();
-        MVFullaNotes fulla = Object.FindAnyObjectByType<MVFullaNotes>();
+        // MV_FullaNotes neix inactiva: FindAnyObjectByType la ignoraria i deixaria
+        // fulla = null a totes les pistes (Transform.Find sí troba fills inactius).
+        MVFullaNotes fulla = hud.Find("MV_FullaNotes").GetComponent<MVFullaNotes>();
         MVManometre manometre = Object.FindAnyObjectByType<MVManometre>();
 
         // Connecta MVVolPuzzle amb la porta i el fragment (sense HUD flotant).
@@ -83,6 +85,7 @@ public static class MVNivellSetup
         pso.FindProperty("velocitatMinima").floatValue = 28f;
         pso.FindProperty("angleStall").floatValue = 15f;
         pso.FindProperty("angleObjectiu").floatValue = 5f;
+        pso.FindProperty("tolerancia").floatValue = 0.05f;
         pso.ApplyModifiedPropertiesWithoutUndo();
 
         Camp(consola, "puzzle", puzzle);
@@ -437,16 +440,18 @@ public static class MVNivellSetup
             new Vector2(0, 28), new Vector2(124, 26), TextAnchor.MiddleCenter);
         TextCanvas(cp.transform, "CosPoster", "L = ½ · ρ · V² · S · C_L\nAula MV · EETAC", 12,
             new Color(0.25f, 0.30f, 0.36f), new Vector2(0, -8), new Vector2(120, 50), TextAnchor.MiddleCenter);
-        TextCanvas(cp.transform, "MargenPoster", "α ≈ 5°  ·  STALL ≥ 15°", 11, ColorCoral(),
+        TextCanvas(cp.transform, "MargenPoster", "Creuer = 1/3 · STALL ≥ 15°", 11, ColorCoral(),
             new Vector2(0, -34), new Vector2(120, 18), TextAnchor.MiddleCenter);
         MVInteractable ip = suroPoster.AddComponent<MVInteractable>();
         Camp(ip, "missatge", "Llegir pòster");
         MVPistaNota pn = suroPoster.AddComponent<MVPistaNota>();
         Camp(pn, "titol", "PÒSTER D'AERODINÀMICA");
         Camp(pn, "cos", "Anotació al marge del professor:\n\n" +
-            "«En vol de creuer mantén α ≈ 5°.\n" +
-            "Si α ≥ 15° l'ala entra en pèrdua (STALL) i la sustentació cau.\n" +
-            "La sustentació creix amb V² i amb C_L ≈ 2π·α (α en radiants).»");
+            "«En vol de creuer mantén un angle d'atac igual\n" +
+            "a un terç del límit on l'ala entra en pèrdua.\n" +
+            "Si α ≥ 15° apareix el STALL i la sustentació cau.\n" +
+            "La sustentació creix amb V² i amb\n" +
+            "C_L ≈ 2π·α (α en radiants).»");
     }
 
     // ---------- Mobiliari ----------
@@ -474,8 +479,8 @@ public static class MVNivellSetup
         npc.size = new Vector3(2.6f, 5f, 3f);
         AfegeixPista(notaProf, "Llegir nota", "NOTA DEL PROFESSOR",
             "1. Activa l'interruptor de la paret, al costat de la porta: sense corrent la consola no respon.\n\n" +
-            "2. Fes el càlcul de la V mínima i obre el calaix tancat de la taula.\n\n" +
-            "3. Ajusta V i α, prem «PROVA DE VOL», recull el fragment MV i inserta'l al lector de la porta.");
+            "2. Llegeix les pistes de l'aula, calcula la V mínima i obre el calaix tancat de la taula.\n\n" +
+            "3. Ajusta V i α als valors exactes, prem «PROVA DE VOL», recull el fragment MV i inserta'l al lector de la porta.");
 
         // Calaix amb candado de 3 xifres (codi 028 = V mínima) a la cara frontal de la taula.
         GameObject calaix = new GameObject("MV_Calaix");
@@ -501,10 +506,13 @@ public static class MVNivellSetup
         Camp(ni, "missatge", "Llegir nota del calaix");
         Camp(ni, "actiuInicial", false);
         AfegeixPista(notaCalaix, "", "NOTA DINS EL CALAIX",
-            "Per estabilitzar el vol:\n\n" +
-            "α ≈ 5° (tolerància ±2°).\n" +
-            "No passis de α = 15°: l'ala entra en pèrdua (STALL).\n\n" +
-            "Quan la sustentació L ≥ W i l'angle sigui estable, prem «PROVA DE VOL».");
+            "Consell de laboratori:\n\n" +
+            "No hi ha cap valor donat a la consola: dedueix\n" +
+            "l'angle del pòster i la velocitat del quadern.\n" +
+            "Tots dos s'han d'ajustar al valor exacte (una\n" +
+            "dècima), sense marges ni aproximacions.\n\n" +
+            "Quan el vol estigui estabilitzat, la consola\n" +
+            "alliberarà el fragment MV per a la porta.");
 
         // Fragment MV: apareix sobre la taula en resoldre i cal recollir-lo amb E.
         GameObject fragment = Cub(aula, "FragmentMV", tp + new Vector3(-0.60f, 0.87f, 0.34f),
@@ -535,12 +543,15 @@ public static class MVNivellSetup
         BoxCollider qc = quadern.GetComponent<BoxCollider>();
         qc.size = new Vector3(2.4f, 4f, 3f);
         AfegeixPista(quadern, "Llegir quadern", "QUADERN DE LABORATORI · MV",
-            "Objective: L ≥ W = 4.000 N\n\n" +
-            "L = ½ · ρ · V² · S · C_L, amb ρ = 1,225 i S = 16\n" +
-            "A α = 5°: C_L ≈ 2π · (5/180) ≈ 0,55\n\n" +
-            "V² ≥ 4.000 / (0,5 · 1,225 · 16 · 0,55) ≈ 744\n" +
-            "V ≥ √744 ≈ 27,3 m/s → arrodoneix cap amunt!\n\n" +
-            "Aquesta V mínima (3 xifres) obre el calaix del pupitre.");
+            "Objectiu: L ≥ W = 4.000 N\n\n" +
+            "L = ½ · ρ · V² · S · C_L\n" +
+            "ρ = 1,225 kg/m³ · S = 16 m²\n" +
+            "C_L ≈ 2π · α, amb α en radiants (α° · π/180)\n\n" +
+            "Fes servir l'angle de creuer que indica el pòster\n" +
+            "i després calcula la V mínima. Arrodoneix cap\n" +
+            "amunt: les 3 xifres obren el calaix del pupitre.\n\n" +
+            "La consola demana els dos valors exactes, amb\n" +
+            "una dècima de precisió i sense tolerància.");
 
         return fragment;
     }
