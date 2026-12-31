@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Aula
-  m_Shader: {fileID: 4800000, guid: 650dd9526735d5b46b79224bc6e94025, type: 3}
+  m_Shader: {fileID: 4800000, guid: 6e8619bc646255a9bd20f1ecb46c9ade, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -25,6 +25,18 @@ Material:
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs:
+    - _Garraf:
+        m_Texture: {fileID: 2800000, guid: 79247e1c1c3150fa8ba2c9e90be46be3, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Ombres:
+        m_Texture: {fileID: 2800000, guid: 30431bd4525e5e4794ed3d4ed629dc80, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Cartells:
+        m_Texture: {fileID: 2800000, guid: ce2810f9e1a152028be67a3cd80ff17c, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _BaseMap:
         m_Texture: {fileID: 2800000, guid: ed5abad6db360f1d45ce0eed9b6467cc, type: 3}
         m_Scale: {x: 1, y: 1}

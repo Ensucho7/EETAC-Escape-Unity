@@ -9,6 +9,7 @@ namespace EETAC
     public class ERMAula : MonoBehaviour
     {
         [Header("Jugador i sortida")]
+        [SerializeField] ERMVol vol;
         [SerializeField] JugadorPrimeraPersona jugador;
         [SerializeField] Camera vista;
         [SerializeField] Transform porta;
@@ -24,7 +25,7 @@ namespace EETAC
         [SerializeField] Button interactua;
         [SerializeField] Text accio, objectiu, pistes, ajuda, resum;
 
-        readonly string[] noms = { "Biga", "Pont", "Cable", "Porta" };
+        readonly string[] noms = { "Biga", "Pont", "Cable", "Porta", "Llança l’avió" };
         readonly int[] xifres = new int[3];
         int proper = -1, obert = -1, resolts;
         bool portaOberta;
@@ -32,6 +33,8 @@ namespace EETAC
 
         void Start()
         {
+            vol.Prepara(objectiu,pistes,ajuda,marques,repeteix);
+            accio.fontSize = 27;
             foreach (Button boto in botonsTancar) boto.onClick.AddListener(Tanca);
             interactua.onClick.AddListener(Interactua);
             repeteix.onClick.AddListener(() => SceneManager.LoadScene(gameObject.scene.name));
@@ -57,6 +60,7 @@ namespace EETAC
                 hud.SetActive(false);
                 fragment.SetActive(false);
                 final.SetActive(true);
+                vol.Final();
                 return;
             }
 
@@ -64,7 +68,6 @@ namespace EETAC
                 objectiu.text = portaOberta ? "Travessa la porta per recollir el fragment" :
                     resolts == 3 ? "Introdueix el codi a la porta" : "Explora l’aula i resol els tres reptes";
 
-            if (portaOberta) return;
             BuscaPunt();
             if (proper >= 0 && teclat != null && teclat.eKey.wasPressedThisFrame) Interactua();
         }
@@ -73,13 +76,17 @@ namespace EETAC
         {
             proper = -1;
             float millor = 0.55f;
-            for (int i = 0; i < punts.Length; i++)
+            for (int i = 0; !portaOberta && i < punts.Length; i++)
             {
                 if (i < 3 && xifres[i] != 0) continue;
                 Vector3 p = vista.WorldToViewportPoint(punts[i].position);
                 bool visible = p.z > 0 && p.x > .04f && p.x < .96f && p.y > .09f && p.y < .91f;
                 marques[i].gameObject.SetActive(visible);
-                if (visible) marques[i].anchorMin = marques[i].anchorMax = new Vector2(p.x, p.y);
+                if (visible)
+                {
+                    marques[i].anchorMin = marques[i].anchorMax = new Vector2(p.x, p.y);
+                    marques[i].anchoredPosition = new Vector2(0, 10 + 3*Mathf.Sin(2.4f*Time.time+i));
+                }
 
                 Vector3 direccio = punts[i].position - vista.transform.position;
                 float alineacio = Vector3.Dot(vista.transform.forward, direccio.normalized);
@@ -93,16 +100,28 @@ namespace EETAC
                 }
             }
 
+            int avio = vol.BuscaAvio(vista);
+            if (avio >= 0) proper = 4 + avio;
             interactua.gameObject.SetActive(proper >= 0);
             if (proper >= 0)
             {
-                accio.text = joystick.activeSelf ? noms[proper] : "E   ·   " + noms[proper];
+                string nom = noms[Mathf.Min(4,proper)];
+                accio.text = joystick.activeSelf ? nom : "E   ·   " + nom;
             }
         }
 
         void Interactua()
         {
-            if (proper < 0 || obert >= 0 || portaOberta) return;
+            if (proper < 0 || obert >= 0) return;
+            if (proper >= 4)
+            {
+                Avis(vol.Enlaira(proper-4));
+                proper = -1;
+                interactua.gameObject.SetActive(false);
+                return;
+            }
+            if (portaOberta) return;
+            vol.Clic();
             if (proper == 3 && resolts < 3)
             {
                 Avis("Porta tancada   ·   Xifres obtingudes  " + resolts + "/3");
@@ -146,6 +165,7 @@ namespace EETAC
             if (obert < 0 || obert >= 3 || xifres[obert] != 0) return;
             xifres[obert] = xifra;
             resolts++;
+            vol.CanviaLlum(resolts,false);
             marques[obert].gameObject.SetActive(false);
             ActualitzaPistes();
             Avis(noms[obert] + "  ·  Xifra obtinguda  " + xifra + "     (" + resolts + "/3)");
@@ -154,8 +174,16 @@ namespace EETAC
 
         public bool ProvaCodi(string codi)
         {
-            if (obert != 3 || resolts != 3 || codi != $"{xifres[2]}{xifres[0]}{xifres[1]}") return false;
+            if (obert != 3 || resolts != 3) return false;
+            if (codi == "404")
+            {
+                Tanca();
+                Avis(vol.AlternaPlanol() ? "404 · Aula no trobada. Mode plànol" : "Aula restaurada");
+                return false;
+            }
+            if (codi != $"{xifres[2]}{xifres[0]}{xifres[1]}") return false;
             portaOberta = true;
+            vol.CanviaLlum(resolts,true);
             marques[3].gameObject.SetActive(false);
             finsAvis = 0;
             Tanca();

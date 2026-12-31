@@ -103,8 +103,9 @@ namespace EETAC
             entrada.text = string.Join("   ", codi.PadRight(3, '_').ToCharArray());
             if (codi.Length == 3 && !aula.ProvaCodi(codi))
             {
-                codi = "";
-                estatPany.text = "Codi incorrecte. Torna-ho a provar.";
+                Esborra();
+                if (entrada.gameObject.activeInHierarchy)
+                    estatPany.text = "Codi incorrecte. Torna-ho a provar.";
             }
         }
     }

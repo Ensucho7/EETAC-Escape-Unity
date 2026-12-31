@@ -7715,6 +7715,7 @@ GameObject:
   - component: {fileID: 1217801661}
   - component: {fileID: 1217801664}
   - component: {fileID: 1217801663}
+  - component: {fileID: 1217801665}
   m_Layer: 0
   m_Name: "Reptes d\u2019ERM"
   m_TagString: Untagged
@@ -7815,6 +7816,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4510e509dd97e5a41a5aeeb8cda29597, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EETAC.ERMAula
+  vol: {fileID: 1217801665}
   jugador: {fileID: 896742807}
   vista: {fileID: 987851875}
   porta: {fileID: 2130833514}
@@ -7849,6 +7851,39 @@ MonoBehaviour:
   pistes: {fileID: 977660886}
   ajuda: {fileID: 1974004323}
   resum: {fileID: 1430534865}
+--- !u!114 &1217801665
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1217801660}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9cf3031f84675292961273030e91dd75, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EETAC.ERMVol
+  paper: {fileID: 4800000, guid: e2ba910bdaff5ff5b60158250657240a, type: 3}
+  aula:
+  - {fileID: 1570135940}
+  - {fileID: 932730761}
+  - {fileID: 155330870}
+  - {fileID: 977680797}
+  - {fileID: 1253313054}
+  - {fileID: 2050526098}
+  - {fileID: 2130833515}
+  - {fileID: 1869347579}
+  - {fileID: 527800393}
+  indicadors: {fileID: 2800000, guid: 9b985b2983125afa81708c7b72625cb0, type: 3}
+  bitllet: {fileID: 2800000, guid: 87b560942e5059f5b43b9f0e783240cd, type: 3}
+  clic: {fileID: 8300000, guid: f72a4e19a6715da48006c4a55dcca9d8, type: 3}
+  vol: {fileID: 8300000, guid: ffe3c8fc1640513b911d6bf9b7a012c3, type: 3}
+  encert: {fileID: 8300000, guid: c9acfd5143d05c4ab122d6b851c81f34, type: 3}
+  pany: {fileID: 8300000, guid: e066f1614bcf5b6291484b8ba55f8b0a, type: 3}
+  taules:
+  - {x: 3.32, y: 0.859, z: -1.88}
+  - {x: -3.27, y: 0.859, z: 1.98}
+  - {x: 0.28, y: 0.859, z: -3.16}
 --- !u!1 &1219929314
 GameObject:
   m_ObjectHideFlags: 0
